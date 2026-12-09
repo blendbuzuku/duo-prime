@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+*.swp
+
+# Uploaded listing photos (keep them out of git; back them up separately)
+backend/DuoPrime.Api/uploads/
+# Built Angular app copied into the API for production
+backend/DuoPrime.Api/wwwroot/
+
+# Local secrets
+appsettings.Local.json
+.env
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/

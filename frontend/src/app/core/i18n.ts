@@ -1,0 +1,136 @@
+import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
+
+export type Lang = 'sq' | 'en';
+
+const sq = {
+  'nav.buy': 'Bli', 'nav.rent': 'Me qira', 'nav.saved': 'Të ruajturat', 'nav.contact': 'Kontakt', 'nav.search': 'Kërko',
+  'hero.title1': 'Gjej shtëpinë tënde', 'hero.title2': 'në Kosovë.', 'hero.title3': 'Thjesht.',
+  'hero.sub': 'Çdo pronë e kontrolluar nga ekipi ynë. Çmime reale, foto reale dhe agjenti një prekje larg në WhatsApp.',
+  'search.where': 'Ku?', 'search.wherePh': 'Qyteti, lagjja ose rruga…', 'search.type': 'Lloji', 'search.any': 'Të gjitha',
+  'search.maxPrice': 'Çmimi maks.', 'search.noLimit': 'Pa limit', 'search.go': 'Kërko',
+  'quick.map': 'Kërko në hartë', 'quick.under100': 'Nën €100k në Prishtinë', 'quick.houses': 'Shtëpi në Prizren',
+  'quick.rent': 'Me qira në Prishtinë', 'quick.drops': 'Çmime të ulura',
+  'stats.listings': 'prona aktive', 'stats.verified': 'të verifikuara', 'stats.avg': 'mesatarja/m² në', 'stats.new': 'të reja këtë javë', 'stats.fees': 'tarifa për blerësit',
+  'why.title': 'Pse DUO PRIME?', 'why.v.t': 'Prona të verifikuara', 'why.v.d': 'Ne e shohim çdo pronë dhe fotot e saj. Pa reklama të rreme.',
+  'why.f.t': 'Kontroll i çmimit', 'why.f.d': 'Shih menjëherë nëse çmimi për m² është mbi apo nën mesataren e lagjes.',
+  'why.m.t': 'Kërko në hartë', 'why.m.d': 'Lëviz hartën dhe shih vetëm pronat në zonën që të intereson.',
+  'why.w.t': 'Kontakt në WhatsApp', 'why.w.d': 'Pa formularë të gjatë. Shkruaji agjentit dhe cakto shikimin për 2 minuta.',
+  'home.featured': 'Pronat e zgjedhura', 'home.featuredSub': 'Të verifikuara dhe të zgjedhura me dorë', 'home.seeAll': 'Shiko të gjitha',
+  'home.cities': 'Qytetet', 'home.homes': 'prona', 'home.latest': 'Të rejat', 'home.latestSub': 'Shtuar së fundmi',
+  'cta.title': 'Dëshiron ta shesësh ose ta japësh me qira pronën?', 'cta.sub': 'Na trego për pronën tënde. Ne e verifikojmë, e fotografojmë dhe e publikojmë falas për ty.',
+  'cta.btn': 'Na kontakto',
+  'card.month': '/muaj', 'card.perMonth': 'në muaj', 'card.verified': 'Verifikuar', 'card.new': 'E re', 'card.beds': 'dhoma', 'card.baths': 'banjo',
+  'card.belowArea': 'nën mesataren', 'card.aboveArea': 'mbi mesataren', 'card.fair': 'Çmim i drejtë', 'card.save': 'Ruaj', 'card.saved': 'U ruajt',
+  'card.seen': 'E parë', 'card.reserved': 'E rezervuar',
+  'res.homesFor': 'prona', 'res.forSale': 'në shitje', 'res.forRent': 'me qira', 'res.in': 'në', 'res.all': 'gjithë Kosovën',
+  'res.sort': 'Rendit', 'sort.recommended': 'Të rekomanduara', 'sort.newest': 'Më të rejat', 'sort.price_asc': 'Çmimi: ulët → lart',
+  'sort.price_desc': 'Çmimi: lart → ulët', 'sort.ppm_asc': 'Çmimi/m² më i ulët', 'sort.area_desc': 'Më të mëdhatë',
+  'f.city': 'Qyteti', 'f.allCities': 'Të gjitha qytetet', 'f.minPrice': 'Çmimi min.', 'f.maxPrice': 'Çmimi maks.', 'f.beds': 'Dhoma',
+  'f.any': 'Çdo', 'f.verified': 'Vetëm të verifikuara', 'f.drops': 'Çmim i ulur', 'f.clear': 'Pastro', 'f.minArea': 'm² min.', 'f.filters': 'Filtrat',
+  'map.show': 'Harta', 'map.list': 'Lista', 'map.searchArea': 'Kërko në këtë zonë', 'map.clearArea': 'Hiq zonën',
+  'res.empty': 'Asnjë pronë me këto filtra.', 'res.emptySub': 'Provo të heqësh disa filtra ose zgjero zonën.', 'res.more': 'Shfaq më shumë',
+  'p.photos': 'foto', 'p.video': 'Video', 'p.tour': 'Tur 3D', 'p.verifiedOn': 'Verifikuar nga DUO PRIME', 'p.ownership': 'Pronësia e kontrolluar në Kadastër',
+  'p.priceDrop': 'Çmimi u ul', 'p.beds': 'Dhoma gjumi', 'p.baths': 'Banjo', 'p.area': 'Sipërfaqja', 'p.floor': 'Kati', 'p.built': 'Ndërtuar',
+  'p.elevator': 'Ashensor', 'p.parking': 'Parking', 'p.furnished': 'E mobiluar', 'p.about': 'Rreth pronës', 'p.features': 'Karakteristikat',
+  'p.fairTitle': 'A është çmim i drejtë?', 'p.fairGood': 'Çmim i mirë.', 'p.fairOk': 'Çmim i drejtë.', 'p.fairHigh': 'Mbi tregun.',
+  'p.fairText1': 'Kjo pronë kushton', 'p.fairText2': 'Pronat e ngjashme në', 'p.fairText3': 'kushtojnë rreth', 'p.fairBelow': 'nën zonën', 'p.fairAbove': 'mbi zonën',
+  'p.fairNone': 'Nuk ka ende mjaftueshëm prona të ngjashme në këtë zonë për krahasim.', 'p.below': 'Nën tregun', 'p.areaAvg': 'Mesatarja e zonës', 'p.above': 'Mbi tregun',
+  'p.thisHome': 'Kjo pronë', 'p.basedOn': 'Bazuar në', 'p.similar': 'prona të ngjashme aktive',
+  'p.calcTitle': 'Sa do të paguaja në muaj?', 'p.down': 'Kësti fillestar', 'p.years': 'Vite', 'p.rate': 'Interesi %', 'p.monthly': 'në muaj',
+  'p.calcNote': 'Llogaritje orientuese. Kushtet reale i jep banka.', 'p.location': 'Vendndodhja',
+  'p.chatWa': 'Shkruaj në WhatsApp', 'p.call': 'Telefono', 'p.book': 'Cakto një shikim', 'p.sendReq': 'Dërgo kërkesën', 'p.ask': 'Bëj një pyetje',
+  'p.agent': 'Agjenti DUO PRIME', 'p.replies': 'përgjigjet shpejt', 'p.share': 'Shpërndaj', 'p.copied': 'Linku u kopjua', 'p.back': 'Kthehu',
+  'p.notFound': 'Kjo pronë nuk u gjet ose nuk është më aktive.',
+  'form.name': 'Emri', 'form.phone': 'Telefoni', 'form.email': 'Email (opsional)', 'form.message': 'Mesazhi', 'form.date': 'Data e preferuar',
+  'form.sent': 'Faleminderit! Do t’ju kontaktojmë së shpejti.', 'form.error': 'Diçka shkoi keq. Provo përsëri ose na shkruaj në WhatsApp.',
+  'form.required': 'Plotëso emrin dhe telefonin.', 'form.sending': 'Duke dërguar…',
+  'fav.title': 'Pronat e ruajtura', 'fav.empty': 'Nuk ke ruajtur ende asnjë pronë.', 'fav.emptySub': 'Shtyp zemrën te një pronë për ta ruajtur këtu. Ruhet vetëm në këtë pajisje.',
+  'contact.title': 'Na kontakto', 'contact.sub': 'Do të blesh, shesësh apo japësh me qira? Na shkruaj dhe të përgjigjemi shpejt.',
+  'footer.rights': 'Të gjitha të drejtat e rezervuara.', 'footer.tag': 'Prona të verifikuara në Kosovë.',
+  'type.Apartment': 'Banesë', 'type.House': 'Shtëpi', 'type.Villa': 'Vilë', 'type.Office': 'Zyrë', 'type.Commercial': 'Lokal', 'type.Land': 'Truall', 'type.Garage': 'Garazh',
+  'lt.Sale': 'Shitje', 'lt.Rent': 'Qira',
+  'status.Draft': 'Draft', 'status.Active': 'Aktive', 'status.Reserved': 'E rezervuar', 'status.Sold': 'E shitur', 'status.Rented': 'E dhënë me qira',
+  'common.loading': 'Duke ngarkuar…', 'common.retry': 'Provo përsëri',
+} as const;
+
+export type I18nKey = keyof typeof sq;
+
+const en: Record<I18nKey, string> = {
+  'nav.buy': 'Buy', 'nav.rent': 'Rent', 'nav.saved': 'Saved', 'nav.contact': 'Contact', 'nav.search': 'Search',
+  'hero.title1': 'Find your home', 'hero.title2': 'in Kosovo.', 'hero.title3': 'Simply.',
+  'hero.sub': 'Every listing checked by our team. Real prices, real photos, and the agent one tap away on WhatsApp.',
+  'search.where': 'Where?', 'search.wherePh': 'City, neighbourhood or street…', 'search.type': 'Type', 'search.any': 'Any',
+  'search.maxPrice': 'Max price', 'search.noLimit': 'No limit', 'search.go': 'Search',
+  'quick.map': 'Search on map', 'quick.under100': 'Under €100k in Prishtina', 'quick.houses': 'Houses in Prizren',
+  'quick.rent': 'Rent in Prishtina', 'quick.drops': 'Price drops',
+  'stats.listings': 'active listings', 'stats.verified': 'verified', 'stats.avg': 'avg. per m² in', 'stats.new': 'new this week', 'stats.fees': 'fees for buyers',
+  'why.title': 'Why DUO PRIME?', 'why.v.t': 'Verified listings', 'why.v.d': 'We visit every property and check its photos. No fake ads.',
+  'why.f.t': 'Fair price check', 'why.f.d': 'See right away if the price per m² is above or below the neighbourhood average.',
+  'why.m.t': 'Search on the map', 'why.m.d': 'Move the map and see only the homes in the area you care about.',
+  'why.w.t': 'WhatsApp contact', 'why.w.d': 'No long forms. Message the agent and book a viewing in 2 minutes.',
+  'home.featured': 'Featured homes', 'home.featuredSub': 'Verified and hand-picked', 'home.seeAll': 'See all',
+  'home.cities': 'Cities', 'home.homes': 'homes', 'home.latest': 'Just listed', 'home.latestSub': 'Recently added',
+  'cta.title': 'Want to sell or rent out your property?', 'cta.sub': 'Tell us about it. We verify it, photograph it and publish it for you.',
+  'cta.btn': 'Contact us',
+  'card.month': '/mo', 'card.perMonth': 'per month', 'card.verified': 'Verified', 'card.new': 'New', 'card.beds': 'bed', 'card.baths': 'bath',
+  'card.belowArea': 'below area', 'card.aboveArea': 'above area', 'card.fair': 'Fair price', 'card.save': 'Save', 'card.saved': 'Saved',
+  'card.seen': 'Viewed', 'card.reserved': 'Reserved',
+  'res.homesFor': 'homes', 'res.forSale': 'for sale', 'res.forRent': 'for rent', 'res.in': 'in', 'res.all': 'all of Kosovo',
+  'res.sort': 'Sort', 'sort.recommended': 'Recommended', 'sort.newest': 'Newest', 'sort.price_asc': 'Price: low → high',
+  'sort.price_desc': 'Price: high → low', 'sort.ppm_asc': 'Lowest price/m²', 'sort.area_desc': 'Largest',
+  'f.city': 'City', 'f.allCities': 'All cities', 'f.minPrice': 'Min price', 'f.maxPrice': 'Max price', 'f.beds': 'Bedrooms',
+  'f.any': 'Any', 'f.verified': 'Verified only', 'f.drops': 'Price dropped', 'f.clear': 'Clear', 'f.minArea': 'Min m²', 'f.filters': 'Filters',
+  'map.show': 'Map', 'map.list': 'List', 'map.searchArea': 'Search this area', 'map.clearArea': 'Clear area',
+  'res.empty': 'No homes match these filters.', 'res.emptySub': 'Try removing a filter or widening the area.', 'res.more': 'Show more',
+  'p.photos': 'photos', 'p.video': 'Video', 'p.tour': '3D tour', 'p.verifiedOn': 'Verified by DUO PRIME', 'p.ownership': 'Ownership checked in the Cadastre',
+  'p.priceDrop': 'Price dropped', 'p.beds': 'Bedrooms', 'p.baths': 'Bathrooms', 'p.area': 'Living area', 'p.floor': 'Floor', 'p.built': 'Built',
+  'p.elevator': 'Elevator', 'p.parking': 'Parking', 'p.furnished': 'Furnished', 'p.about': 'About this home', 'p.features': 'Features',
+  'p.fairTitle': 'Is this a fair price?', 'p.fairGood': 'Good price.', 'p.fairOk': 'Fair price.', 'p.fairHigh': 'Above market.',
+  'p.fairText1': 'This home costs', 'p.fairText2': 'Similar homes in', 'p.fairText3': 'cost about', 'p.fairBelow': 'below the area', 'p.fairAbove': 'above the area',
+  'p.fairNone': 'There are not enough similar listings in this area yet to compare.', 'p.below': 'Below market', 'p.areaAvg': 'Area average', 'p.above': 'Above market',
+  'p.thisHome': 'This home', 'p.basedOn': 'Based on', 'p.similar': 'similar active listings',
+  'p.calcTitle': 'What would I pay per month?', 'p.down': 'Down payment', 'p.years': 'Years', 'p.rate': 'Interest %', 'p.monthly': 'per month',
+  'p.calcNote': 'Estimate only. Your bank gives the real terms.', 'p.location': 'Location',
+  'p.chatWa': 'Chat on WhatsApp', 'p.call': 'Call', 'p.book': 'Book a viewing', 'p.sendReq': 'Send request', 'p.ask': 'Ask a question',
+  'p.agent': 'DUO PRIME agent', 'p.replies': 'replies fast', 'p.share': 'Share', 'p.copied': 'Link copied', 'p.back': 'Back',
+  'p.notFound': 'This home was not found or is no longer active.',
+  'form.name': 'Name', 'form.phone': 'Phone', 'form.email': 'Email (optional)', 'form.message': 'Message', 'form.date': 'Preferred date',
+  'form.sent': 'Thank you! We will contact you shortly.', 'form.error': 'Something went wrong. Try again or message us on WhatsApp.',
+  'form.required': 'Please fill in your name and phone.', 'form.sending': 'Sending…',
+  'fav.title': 'Saved homes', 'fav.empty': 'You have not saved any homes yet.', 'fav.emptySub': 'Tap the heart on a home to save it here. Saved on this device only.',
+  'contact.title': 'Contact us', 'contact.sub': 'Buying, selling or renting? Send us a message and we will reply fast.',
+  'footer.rights': 'All rights reserved.', 'footer.tag': 'Verified properties in Kosovo.',
+  'type.Apartment': 'Apartment', 'type.House': 'House', 'type.Villa': 'Villa', 'type.Office': 'Office', 'type.Commercial': 'Commercial', 'type.Land': 'Land', 'type.Garage': 'Garage',
+  'lt.Sale': 'Sale', 'lt.Rent': 'Rent',
+  'status.Draft': 'Draft', 'status.Active': 'Active', 'status.Reserved': 'Reserved', 'status.Sold': 'Sold', 'status.Rented': 'Rented',
+  'common.loading': 'Loading…', 'common.retry': 'Try again',
+};
+
+const dict: Record<Lang, Record<I18nKey, string>> = { sq, en };
+const KEY = 'duoprime.lang';
+
+@Injectable({ providedIn: 'root' })
+export class I18n {
+  readonly lang = signal<Lang>((localStorage.getItem(KEY) as Lang) === 'en' ? 'en' : 'sq');
+
+  set(l: Lang) {
+    this.lang.set(l);
+    localStorage.setItem(KEY, l);
+    document.documentElement.lang = l;
+  }
+
+  t(key: I18nKey | string): string {
+    return dict[this.lang()][key as I18nKey] ?? key;
+  }
+
+  /** Picks the English text when the site is in English and one exists. */
+  pick(sqText: string, enText: string | null | undefined) {
+    return this.lang() === 'en' && enText ? enText : sqText;
+  }
+}
+
+@Pipe({ name: 't', pure: false })
+export class TPipe implements PipeTransform {
+  private i18n = inject(I18n);
+  transform(key: I18nKey | string): string { return this.i18n.t(key); }
+}

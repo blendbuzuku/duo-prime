@@ -1,0 +1,53 @@
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth.service';
+import { Icon } from '../shared/icon';
+import { Logo } from '../shared/logo';
+
+@Component({
+  selector: 'app-admin-layout',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Logo],
+  template: `
+    <div class="shell">
+      <aside class="side">
+        <a routerLink="/admin" class="brand"><app-logo [size]="17" /></a>
+        <span class="tag">Admin</span>
+        <nav>
+          <a routerLink="/admin" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }"><app-icon name="home" />Paneli</a>
+          <a routerLink="/admin/prona" routerLinkActive="on"><app-icon name="list" />Pronat</a>
+          <a routerLink="/admin/kerkesat" routerLinkActive="on"><app-icon name="inbox" />Kërkesat</a>
+          <a routerLink="/admin/llogaria" routerLinkActive="on"><app-icon name="key" />Llogaria</a>
+        </nav>
+        <a class="btn btn-action btn-block newbtn" routerLink="/admin/prona/e-re"><app-icon name="plus" />Shto pronë<span class="knob"><app-icon name="arrow" [size]="15" /></span></a>
+        <div class="grow"></div>
+        <a class="link" routerLink="/" target="_blank"><app-icon name="eye" [size]="16" />Shiko faqen</a>
+        <button class="link" type="button" (click)="auth.logout()"><app-icon name="logout" [size]="16" />Dil ({{ auth.name() }})</button>
+      </aside>
+      <main class="content"><router-outlet /></main>
+    </div>
+  `,
+  styles: `
+    .shell { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+    .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 22px 16px; background: rgba(5,15,36,.75); border-right: 1px solid var(--line); }
+    .brand { padding: 0 8px; }
+    .tag { align-self: flex-start; margin: 6px 8px 16px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--action); }
+    nav { display: flex; flex-direction: column; gap: 4px; }
+    nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; font-weight: 600; color: var(--text-2); }
+    nav a:hover { background: rgba(255,255,255,.05); color: var(--text); }
+    nav a.on { background: rgba(255,178,30,.12); color: var(--action); }
+    .newbtn { margin-top: 18px; }
+    .grow { flex: 1; }
+    .link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; background: none; color: var(--text-3); font-weight: 600; cursor: pointer; text-align: left; }
+    .link:hover { color: var(--text); }
+    .content { padding: 30px 34px 60px; min-width: 0; }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .tag, .grow { display: none; }
+      nav { flex-direction: row; flex-wrap: wrap; }
+      .newbtn { margin: 0; width: auto; }
+      .content { padding: 20px 14px 60px; }
+    }
+  `,
+})
+export class AdminLayout { protected auth = inject(AuthService); }

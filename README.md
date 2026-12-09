@@ -1,0 +1,120 @@
+# DUO PRIME
+
+Real estate website for Kosovo. Visitors browse, save and enquire about properties without an account. Only the owner signs in, through the admin panel, to add listings and photos and to answer enquiries.
+
+| Part | Tech |
+| --- | --- |
+| `backend/` | ASP.NET Core 10 minimal API, EF Core 10, PostgreSQL (Npgsql), JWT admin login |
+| `frontend/` | Angular 22 (standalone components, signals, zoneless), Leaflet map |
+
+## Features
+
+**Public site (Albanian / English)**
+- Home page with one simple search box, quick searches, live stats, featured and newest homes, cities
+- Search with filters, sorting, and list and map side by side (price pins, "search this area", already-viewed pins)
+- Property page: photo gallery, verified and ownership badges, **fair price check** (price per m² compared with similar listings in the same neighbourhood), monthly mortgage calculator, features, location map
+- Contact on every listing: WhatsApp (pre-filled message), call, **book a viewing** (pick a day and time) or ask a question
+- Saved homes kept in the visitor's browser, no account needed
+- Spam protection: hidden honeypot field and rate limits
+
+**Admin panel (`/admin`)**
+- Dashboard with counts and newest enquiries
+- Add and edit listings: Albanian and optional English text, price, size, location picked on a map, features, video and 3D tour links
+- Photo upload by drag and drop, reorder, choose the cover photo, delete
+- Statuses: Draft (hidden), Active, Reserved, Sold, Rented. Lowering a price shows "Price dropped" automatically
+- Enquiries inbox: call or WhatsApp the person, mark as done
+- Change password
+
+## Run it locally (Windows)
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 22.22+ or 24](https://nodejs.org) and PostgreSQL.
+
+### 1. Database
+
+With Docker Desktop:
+
+```powershell
+docker compose up -d
+```
+
+Or install PostgreSQL and create the user and database:
+
+```sql
+CREATE USER duoprime WITH PASSWORD 'duoprime' CREATEDB;
+CREATE DATABASE duoprime OWNER duoprime;
+```
+
+### 2. API
+
+```powershell
+cd backend\DuoPrime.Api
+dotnet run --launch-profile http
+```
+
+The API starts on http://localhost:5002. On first start it creates the tables, the admin account and about 30 sample listings (development only, see `appsettings.Development.json`).
+
+### 3. Website
+
+```powershell
+cd frontend
+npm install
+npm start
+```
+
+Open http://localhost:4200. The admin panel is at http://localhost:4200/admin with **admin@duoprime.local / Admin123!** in development. Change it under *Llogaria* (Account).
+
+## Configuration
+
+Settings live in `backend/DuoPrime.Api/appsettings.json`. For production, set secrets as environment variables (a double underscore `__` means a nested setting) and never commit them:
+
+| Setting | Environment variable | What it is |
+| --- | --- | --- |
+| `ConnectionStrings:Default` | `ConnectionStrings__Default` | PostgreSQL connection string |
+| `Jwt:Key` | `Jwt__Key` | Random secret of at least 32 characters, used to sign admin logins |
+| `Admin:Email`, `Admin:Password` | `Admin__Email`, `Admin__Password` | Creates the first admin account if none exists. Remove the password after the first start |
+| `Company:Phone`, `Company:WhatsApp`, `Company:Email`, `Company:Address` | `Company__WhatsApp` etc. | Shown on the site. WhatsApp number in international format without `+`, e.g. `38344123456` |
+| `Storage:UploadsPath` | `Storage__UploadsPath` | Folder for uploaded photos. Back it up together with the database |
+| `Seed:SampleData` | `Seed__SampleData` | `true` adds demo listings to an empty database. Keep `false` in production |
+| `Cors:Origins` | `Cors__Origins__0` | Only needed if the website and the API run on different domains |
+
+## Deploy
+
+The simplest setup is one server that runs the API and serves the built website:
+
+```powershell
+cd frontend
+npm run build
+# copy frontend\dist\frontend\browser\* into backend\DuoPrime.Api\wwwroot\
+cd ..\backend\DuoPrime.Api
+dotnet publish -c Release -o publish
+```
+
+Run `publish\DuoPrime.Api.exe` (or `dotnet DuoPrime.Api.dll`) behind IIS, Nginx or a cloud app service, with the environment variables above. Database migrations run automatically on start.
+
+The map uses free CARTO / OpenStreetMap tiles, which are fine for a small site. For heavy traffic, use a paid tile provider and change the tile URL in `frontend/src/app/shared/listing-map.ts` and `frontend/src/app/admin/location-picker.ts`.
+
+## Database changes
+
+After changing an entity in `backend/DuoPrime.Api/Domain`:
+
+```powershell
+cd backend
+dotnet tool restore
+dotnet ef migrations add NameOfChange --project DuoPrime.Api -o Data/Migrations
+```
+
+## Project layout
+
+```
+backend/DuoPrime.Api
+  Domain/        entities (Property, PropertyImage, Inquiry, AdminUser)
+  Data/          DbContext, migrations, first-run seeding
+  Endpoints/     public API, admin API, login
+  Services/      photo storage, fair price stats, slugs
+  Auth/          JWT tokens
+frontend/src/app
+  pages/         public pages (home, search, property, saved, contact)
+  admin/         admin panel
+  shared/        property card, map, enquiry form, icons, logo
+  core/          API client, auth, translations (SQ/EN), formatting
+```
