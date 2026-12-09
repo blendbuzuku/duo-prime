@@ -5,15 +5,17 @@ import { FormsModule } from '@angular/forms';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { I18n, TPipe } from '../core/i18n';
-import { EurPipe, NumPipe } from '../core/format';
+import { EurPipe, NumPipe, formatEur } from '../core/format';
 import { ListingType, PROPERTY_TYPES, PropertyType, TYPE_IMAGES, TypeCount } from '../core/models';
 import { Icon } from '../shared/icon';
+import { SelectComponent, SelectOption } from '../shared/select';
 import { PropertyCardComponent } from '../shared/property-card';
 import { CityMap } from '../shared/city-map';
+import { MeetOwner } from '../shared/meet-owner';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, FormsModule, TPipe, EurPipe, NumPipe, Icon, PropertyCardComponent, CityMap],
+  imports: [MeetOwner, SelectComponent, RouterLink, FormsModule, TPipe, EurPipe, NumPipe, Icon, PropertyCardComponent, CityMap],
   template: `
     <!-- HERO -->
     <section class="hero">
@@ -33,20 +35,14 @@ import { CityMap } from '../shared/city-map';
               <input name="q" [(ngModel)]="q" [placeholder]="'search.wherePh' | t" list="cityList" autocomplete="off" />
               <datalist id="cityList">@for (c of saleCities(); track c.city) { <option [value]="c.city"></option> }</datalist>
             </label>
-            <label class="f">
+            <div class="f">
               <span>{{ 'search.type' | t }}</span>
-              <select name="type" [(ngModel)]="type">
-                <option [ngValue]="''">{{ 'search.any' | t }}</option>
-                @for (t of types; track t) { <option [ngValue]="t">{{ 'type.' + t | t }}</option> }
-              </select>
-            </label>
-            <label class="f">
+              <app-select class="block" variant="bare" name="type" [(ngModel)]="type" [options]="typeOptions()" [ariaLabel]="'search.type' | t" />
+            </div>
+            <div class="f">
               <span>{{ 'search.maxPrice' | t }}</span>
-              <select name="max" [(ngModel)]="maxPrice">
-                <option [ngValue]="null">{{ 'search.noLimit' | t }}</option>
-                @for (m of priceSteps(); track m) { <option [ngValue]="m">{{ m | eur }}</option> }
-              </select>
-            </label>
+              <app-select class="block" variant="bare" name="max" [(ngModel)]="maxPrice" [options]="priceOptions()" [ariaLabel]="'search.maxPrice' | t" />
+            </div>
             <button class="btn btn-action btn-lg go" type="submit">{{ 'search.go' | t }}<span class="knob"><app-icon name="search" [size]="16" /></span></button>
           </div>
         </form>
@@ -162,6 +158,9 @@ import { CityMap } from '../shared/city-map';
       </div>
     </section>
 
+    <!-- MEET THE OWNER -->
+    <section class="container sec owner"><app-meet-owner [contact]="contact()" /></section>
+
     <!-- REGIONS -->
     <section class="band regions">
       <div class="container rgrid">
@@ -205,7 +204,8 @@ import { CityMap } from '../shared/city-map';
     .kicker { color: var(--gold); }
     h1 { font-size: clamp(42px, 6.4vw, 86px); line-height: 1.02; margin: 18px 0 34px; }
     h1 em { font-style: italic; color: var(--gold); }
-    .dock { width: min(940px, 100%); padding: 14px; border-radius: 30px; background: rgba(7,19,15,.7); border: 1px solid var(--line-strong);
+    .hero > .container { position: relative; z-index: 5; }
+    .dock { position: relative; z-index: 20; width: min(940px, 100%); padding: 14px; border-radius: 30px; background: rgba(7,19,15,.7); border: 1px solid var(--line-strong);
       box-shadow: 0 30px 70px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; gap: 12px; backdrop-filter: blur(10px); }
     .fields { display: flex; gap: 8px; width: 100%; }
     .f { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 9px 18px; border-radius: 20px; background: rgba(255,255,255,.05);
@@ -341,9 +341,18 @@ export class HomePage {
   protected progress = signal(0);
   protected firstStep = signal(0);
 
+  protected typeOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.t('search.any') },
+    ...this.types.map((t) => ({ value: t, label: this.i18n.t('type.' + t) })),
+  ]);
+  protected priceOptions = computed<SelectOption[]>(() => [
+    { value: null, label: this.i18n.t('search.noLimit') },
+    ...this.priceSteps().map((m) => ({ value: m, label: formatEur(m) })),
+  ]);
   protected priceSteps = computed(() =>
     this.listingType() === 'Sale' ? [50000, 75000, 100000, 150000, 200000, 300000, 500000] : [200, 300, 400, 500, 750, 1000, 1500]);
 
+  protected contact = toSignal(this.api.contact().pipe(catchError(() => of(null))));
   protected stats = toSignal(this.api.stats().pipe(catchError(() => of(null))));
   protected saleCities = toSignal(this.api.cities('Sale').pipe(catchError(() => of([]))), { initialValue: [] });
   protected regionCities = toSignal(toObservable(this.regionType).pipe(

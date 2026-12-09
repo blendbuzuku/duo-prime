@@ -10,6 +10,7 @@ import { EurPipe, LOAN_DEFAULTS, NumPipe, dayMonth, formatEur, monthlyPayment } 
 import { FavoritesService } from '../core/favorites.service';
 import { PropertyDetail, hasRooms, toAres } from '../core/models';
 import { Icon } from '../shared/icon';
+import { SelectComponent, SelectOption } from '../shared/select';
 import { ListingMap } from '../shared/listing-map';
 import { InquiryForm } from '../shared/inquiry-form';
 
@@ -17,7 +18,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
 
 @Component({
   selector: 'app-property',
-  imports: [RouterLink, FormsModule, TPipe, EurPipe, NumPipe, Icon, ListingMap, InquiryForm],
+  imports: [SelectComponent, RouterLink, FormsModule, TPipe, EurPipe, NumPipe, Icon, ListingMap, InquiryForm],
   template: `
     @switch (state().status) {
       @case ('loading') { <div class="container"><div class="skeleton" style="height:420px;margin-top:24px"></div></div> }
@@ -107,10 +108,8 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
                   <div class="calc">
                     <label class="field"><span class="label">{{ 'p.down' | t }} ({{ downPct() }}%)</span>
                       <input type="range" min="10" max="70" step="5" [ngModel]="downPct()" (ngModelChange)="downPct.set(+$event)" /></label>
-                    <label class="field"><span class="label">{{ 'p.years' | t }}</span>
-                      <select class="input" [ngModel]="years()" (ngModelChange)="years.set(+$event)">
-                        @for (y of [10, 15, 20, 25, 30]; track y) { <option [ngValue]="y">{{ y }}</option> }
-                      </select></label>
+                    <div class="field"><span class="label">{{ 'p.years' | t }}</span>
+                      <app-select class="block" [ngModel]="years()" (ngModelChange)="years.set(+$event)" [options]="yearOptions" [ariaLabel]="'p.years' | t" /></div>
                     <label class="field"><span class="label">{{ 'p.rate' | t }}</span>
                       <input class="input" type="number" min="0" max="20" step="0.1" [ngModel]="rate()" (ngModelChange)="rate.set(+$event)" /></label>
                   </div>
@@ -149,23 +148,15 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
               <div class="card panel contact">
                 <div class="price">{{ p.price | eur }}@if (p.listingType === 'Rent') {<small>{{ 'card.month' | t }}</small>}</div>
                 <div class="muted small">{{ p.pricePerM2 | eur }}/m²@if (p.listingType === 'Sale') { · ≈ {{ defaultMonthly() | eur }} {{ 'card.perMonth' | t }} }</div>
-                <div class="agent">
-                  <span class="av"><app-icon name="home" [size]="20" /></span>
-                  <div><b>{{ 'p.agent' | t }}</b><div class="faint small"><app-icon name="star" [size]="12" /> {{ 'p.replies' | t }}</div></div>
-                </div>
                 @if (contact(); as c) {
-                  <a class="btn btn-wa btn-block btn-lg" [href]="waLink(c.whatsApp)" target="_blank" rel="noopener"><app-icon name="wa" [size]="20" />{{ 'p.chatWa' | t }}</a>
+                  <a class="btn btn-wa btn-block btn-lg tip" [attr.data-tip]="ownerTip(c.ownerName)" [href]="waLink(c.whatsApp)" target="_blank" rel="noopener"><app-icon name="wa" [size]="20" />{{ 'p.chatWa' | t }}</a>
                   <div class="two">
-                    <a class="btn" [href]="'tel:' + c.phone"><app-icon name="phone" [size]="16" />{{ 'p.call' | t }}</a>
+                    <a class="btn tip" [attr.data-tip]="ownerTip(c.ownerName)" [href]="'tel:' + c.phone"><app-icon name="phone" [size]="16" />{{ 'p.call' | t }}</a>
                     <button class="btn" type="button" (click)="share()"><app-icon name="share" [size]="16" />{{ copied() ? ('p.copied' | t) : ('p.share' | t) }}</button>
                   </div>
                 }
-                <div class="tabs">
-                  <button type="button" [class.on]="tab() === 'Viewing'" (click)="tab.set('Viewing')"><app-icon name="calendar" [size]="15" />{{ 'p.book' | t }}</button>
-                  <button type="button" [class.on]="tab() === 'Contact'" (click)="tab.set('Contact')"><app-icon name="mail" [size]="15" />{{ 'p.ask' | t }}</button>
-                </div>
-                @if (tab() === 'Viewing') { <app-inquiry-form [propertyId]="p.id" type="Viewing" /> }
-                @else { <app-inquiry-form [propertyId]="p.id" type="Contact" /> }
+                <h4 class="askh"><app-icon name="mail" [size]="15" />{{ 'p.ask' | t }}</h4>
+                <app-inquiry-form [propertyId]="p.id" type="Contact" />
                 <button class="btn btn-ghost btn-sm favbtn" type="button" (click)="fav.toggle(p.id)">
                   <app-icon [name]="fav.has(p.id) ? 'heartFill' : 'heart'" [size]="16" />{{ (fav.has(p.id) ? 'card.saved' : 'card.save') | t }}
                 </button>
@@ -178,7 +169,6 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
         @if (contact(); as c) {
           <div class="mbar">
             <a class="btn icon-btn" [href]="'tel:' + c.phone" [attr.aria-label]="'p.call' | t"><app-icon name="phone" /></a>
-            <a class="btn btn-action no-knob grow" href="#" (click)="$event.preventDefault(); scrollToContact()"><app-icon name="calendar" [size]="16" />{{ 'p.book' | t }}</a>
             <a class="btn btn-wa grow" [href]="waLink(c.whatsApp)" target="_blank" rel="noopener"><app-icon name="wa" [size]="18" />WhatsApp</a>
           </div>
         }
@@ -255,11 +245,17 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
     .contact .price small { font-size: 15px; color: var(--text-2); }
     .agent { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
     .av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ink-600); color: var(--gold); }
+    .tip { position: relative; }
+    .tip::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 4px);
+      padding: 8px 12px; border-radius: 10px; background: var(--ivory); color: var(--ink-900); font-size: 12.5px; font-weight: 700;
+      letter-spacing: 0; text-transform: none; white-space: nowrap; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+      opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 5; }
+    .tip::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translate(-50%, 4px); border: 6px solid transparent;
+      border-top-color: var(--ivory); border-bottom: 0; opacity: 0; transition: opacity .15s, transform .15s; z-index: 5; }
+    .tip:hover::after, .tip:focus-visible::after, .tip:hover::before, .tip:focus-visible::before { opacity: 1; transform: translate(-50%, 0); }
     .agent app-icon[name=star] { color: var(--gold); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.05); margin-top: 6px; }
-    .tabs button { border: 0; background: none; padding: 8px; border-radius: 999px; font-weight: 700; font-size: 13px; color: var(--text-2); cursor: pointer; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
-    .tabs button.on { background: var(--text); color: var(--ink-900); }
+    .askh { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; color: var(--text-2); }
     .favbtn { align-self: center; }
     .mbar { display: none; }
     .lb { position: fixed; inset: 0; z-index: 2000; background: rgba(3,10,8,.94); display: grid; place-items: center; }
@@ -275,6 +271,11 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
       .gallery { grid-template-columns: 1fr 1fr; grid-template-rows: 260px 120px; }
       .gallery .gimg:nth-child(n+4) { display: none; }
       .gimg.main { grid-column: span 2; grid-row: auto; }
+      .gallery.n1, .gallery.n2 { grid-template-columns: 1fr; grid-template-rows: 280px; }
+      .gallery.n1 .gimg.main, .gallery.n2 .gimg.main { grid-column: auto; }
+      .gallery.n2 .gimg { grid-row: auto; }
+      .gallery.n2 .gimg:not(.main) { display: none; }
+      .gallery.n3 { grid-template-columns: 1fr 1fr; }
       .calc { grid-template-columns: 1fr; }
       .mbar { display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; padding: 10px 14px 16px; background: rgba(11,28,23,.95); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
       .mbar .grow { flex: 1; }
@@ -300,6 +301,10 @@ export class PropertyPage {
   ), { initialValue: { status: 'loading' } as State });
 
   protected Math = Math;
+  protected ownerTip(name: string) {
+    return name ? `${this.i18n.t('p.ownerReplies')} ${name}` : this.i18n.t('owner.p3.t');
+  }
+  protected yearOptions: SelectOption[] = [10, 15, 20, 25, 30].map((y) => ({ value: y, label: String(y) }));
   private vid = viewChild<ElementRef<HTMLVideoElement>>('vid');
   playVideo() {
     const v = this.vid()?.nativeElement;
@@ -315,7 +320,6 @@ export class PropertyPage {
   protected addressLine = computed(() => { const p = this.prop(); return p ? [p.address, p.neighborhood, p.city].filter(Boolean).join(', ') : ''; });
   protected dropped = computed(() => (this.prop()?.previousPrice ?? 0) > (this.prop()?.price ?? 0));
 
-  protected tab = signal<'Viewing' | 'Contact'>('Viewing');
   protected lightbox = signal<number | null>(null);
   protected copied = signal(false);
   protected downPct = signal(LOAN_DEFAULTS.downPct);
@@ -360,5 +364,4 @@ export class PropertyPage {
     setTimeout(() => this.copied.set(false), 2000);
   }
 
-  scrollToContact() { document.querySelector('.contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }

@@ -11,7 +11,7 @@ import { InquiryForm } from '../shared/inquiry-form';
   template: `
     <div class="container wrap">
       <div>
-        <span class="eyebrow">DUO PRIME SH.P.K</span>
+        <span class="eyebrow">DUO PRIME SH.P.K.</span>
         <h1>{{ 'contact.title' | t }}</h1>
         <p class="muted lead">{{ 'contact.sub' | t }}</p>
         @if (c(); as c) {

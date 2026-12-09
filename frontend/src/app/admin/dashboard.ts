@@ -1,13 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
+import { KosovoDatePipe } from '../core/format';
 import { ApiService } from '../core/api.service';
 import { Icon } from '../shared/icon';
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, DatePipe, Icon],
+  imports: [RouterLink, KosovoDatePipe, Icon],
   template: `
     <h1 class="h">Mirë se erdhe 👋</h1>
     @if (d(); as d) {
@@ -21,10 +21,10 @@ import { Icon } from '../shared/icon';
         <div class="row head"><h2>Kërkesat e fundit</h2><div class="grow"></div><a class="btn btn-sm" routerLink="/admin/kerkesat">Të gjitha <app-icon name="arrow" [size]="15" /></a></div>
         @for (i of d.latestInquiries; track i.id) {
           <div class="inq" [class.done]="i.isHandled">
-            <span class="badge" [class]="i.type === 'Viewing' ? 'badge badge-new' : 'badge badge-neutral'">{{ i.type === 'Viewing' ? 'Shikim' : 'Pyetje' }}</span>
+            <span class="badge" [class]="i.type === 'Viewing' ? 'badge badge-new' : 'badge badge-neutral'">{{ i.type === 'Viewing' ? 'Termin' : 'Pyetje' }}</span>
             <div class="grow">
               <b>{{ i.name }}</b> · <a [href]="'tel:' + i.phone">{{ i.phone }}</a>
-              <div class="faint small">{{ i.propertyTitle ?? 'Kontakt i përgjithshëm' }} · {{ i.createdAt | date: 'd MMM, HH:mm' }}</div>
+              <div class="faint small">{{ i.propertyTitle ?? 'Kontakt i përgjithshëm' }} · {{ i.createdAt | kdate }}</div>
             </div>
           </div>
         } @empty { <p class="muted">Ende asnjë kërkesë.</p> }

@@ -15,6 +15,8 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+// Secrets (e-mail password, production keys) can live in appsettings.Local.json, which git ignores.
+config.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // ---- Database ----
 builder.Services.AddDbContext<AppDbContext>(o =>
@@ -30,6 +32,9 @@ builder.Services.Configure<CompanyOptions>(config.GetSection("Company"));
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<MarketStats>();
 builder.Services.AddSingleton<ImageStorage>();
+builder.Services.Configure<EmailOptions>(config.GetSection("Email"));
+builder.Services.AddSingleton<InquiryMailer>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<InquiryMailer>());
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
 builder.Services.AddProblemDetails();

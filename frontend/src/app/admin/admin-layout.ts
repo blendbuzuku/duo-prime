@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { InquiryAlerts } from '../core/inquiry-alerts.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { Icon } from '../shared/icon';
@@ -15,10 +16,13 @@ import { Logo } from '../shared/logo';
         <nav>
           <a routerLink="/admin" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }"><app-icon name="home" />Paneli</a>
           <a routerLink="/admin/prona" routerLinkActive="on"><app-icon name="list" />Pronat</a>
-          <a routerLink="/admin/kerkesat" routerLinkActive="on"><app-icon name="inbox" />Kërkesat</a>
+          <a routerLink="/admin/kerkesat" routerLinkActive="on"><app-icon name="inbox" />Kërkesat @if (alerts.unread()) {<span class="badge">{{ alerts.unread() }}</span>}</a>
           <a routerLink="/admin/llogaria" routerLinkActive="on"><app-icon name="key" />Llogaria</a>
         </nav>
         <a class="btn btn-action btn-block newbtn" routerLink="/admin/prona/e-re"><app-icon name="plus" />Shto pronë<span class="knob"><app-icon name="arrow" [size]="15" /></span></a>
+        @if (alerts.canNotify()) {
+          <button class="notif" type="button" (click)="alerts.askPermission()"><app-icon name="inbox" [size]="16" />Aktivizo njoftimet për kërkesa të reja</button>
+        }
         <div class="grow"></div>
         <a class="link" routerLink="/" target="_blank"><app-icon name="eye" [size]="16" />Shiko faqen</a>
         <button class="link" type="button" (click)="auth.logout()"><app-icon name="logout" [size]="16" />Dil ({{ auth.name() }})</button>
@@ -36,6 +40,10 @@ import { Logo } from '../shared/logo';
     nav a:hover { background: rgba(255,255,255,.05); color: var(--text); }
     nav a.on { background: rgba(194,84,48,.12); color: var(--gold); }
     .newbtn { margin-top: 18px; }
+    .badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--action); color: var(--action-ink); font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; animation: pop .4s ease; }
+    @keyframes pop { from { transform: scale(.4); } to { transform: scale(1); } }
+    .notif { margin-top: 12px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(214,178,110,.45); background: rgba(214,178,110,.06); color: var(--gold); font-weight: 600; font-size: 13px; text-align: left; cursor: pointer; }
+    .notif:hover { background: rgba(214,178,110,.12); }
     .grow { flex: 1; }
     .link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; background: none; color: var(--text-3); font-weight: 600; cursor: pointer; text-align: left; }
     .link:hover { color: var(--text); }
@@ -50,4 +58,9 @@ import { Logo } from '../shared/logo';
     }
   `,
 })
-export class AdminLayout { protected auth = inject(AuthService); }
+export class AdminLayout implements OnInit, OnDestroy {
+  protected auth = inject(AuthService);
+  protected alerts = inject(InquiryAlerts);
+  ngOnInit() { this.alerts.start(); }
+  ngOnDestroy() { this.alerts.stop(); }
+}

@@ -8,6 +8,7 @@ import { I18n, TPipe } from '../core/i18n';
 import { NumPipe } from '../core/format';
 import { CITIES, ListingType, PROPERTY_TYPES, hasRooms, PropertyCard, PropertyQuery, PropertyType } from '../core/models';
 import { Icon } from '../shared/icon';
+import { SelectComponent, SelectOption } from '../shared/select';
 import { PropertyCardComponent } from '../shared/property-card';
 import { ListingMap } from '../shared/listing-map';
 
@@ -16,7 +17,7 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
 
 @Component({
   selector: 'app-search',
-  imports: [FormsModule, TPipe, NumPipe, Icon, PropertyCardComponent, ListingMap],
+  imports: [SelectComponent, FormsModule, TPipe, NumPipe, Icon, PropertyCardComponent, ListingMap],
   template: `
     <div class="filters">
       <div class="fl">
@@ -31,21 +32,13 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
           <input [ngModel]="query().q ?? ''" (keyup.enter)="set({ q: $any($event.target).value || null })"
                  (blur)="set({ q: $any($event.target).value || null })" [placeholder]="'search.wherePh' | t" />
         </div>
-        <select class="input sel" [ngModel]="query().city ?? ''" (ngModelChange)="set({ city: $event || null })" [attr.aria-label]="'f.city' | t">
-          <option value="">{{ 'f.allCities' | t }}</option>
-          @for (c of cities; track c) { <option [value]="c">{{ c }}</option> }
-        </select>
-        <select class="input sel" [ngModel]="query().propertyType ?? ''" (ngModelChange)="setType($event)" [attr.aria-label]="'search.type' | t">
-          <option value="">{{ 'search.any' | t }}</option>
-          @for (t of types; track t) { <option [value]="t">{{ 'type.' + t | t }}</option> }
-        </select>
+        <app-select variant="pill" [ngModel]="query().city ?? ''" (ngModelChange)="set({ city: $event || null })" [options]="cityOptions()" [ariaLabel]="'f.city' | t" />
+        <app-select variant="pill" [ngModel]="query().propertyType ?? ''" (ngModelChange)="setType($event)" [options]="typeOptions()" [ariaLabel]="'search.type' | t" />
         <button class="chip" type="button" (click)="more.set(!more())" [class.on]="more() || activeExtra() > 0">
           <app-icon name="filter" [size]="15" />{{ 'f.filters' | t }}@if (activeExtra()) { ({{ activeExtra() }}) }
         </button>
         <div class="grow"></div>
-        <select class="input sel sort" [ngModel]="query().sort ?? ''" (ngModelChange)="set({ sort: $event || null })" [attr.aria-label]="'res.sort' | t">
-          @for (s of sorts; track s) { <option [value]="s === 'recommended' ? '' : s">{{ 'sort.' + s | t }}</option> }
-        </select>
+        <app-select class="sort" variant="pill" [alignRight]="true" [ngModel]="query().sort ?? ''" (ngModelChange)="set({ sort: $event || null })" [options]="sortOptions()" [ariaLabel]="'res.sort' | t" />
       </div>
       @if (more()) {
         <div class="fl extra">
@@ -56,7 +49,7 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
           <label class="field"><span class="label">{{ 'f.minArea' | t }}</span>
             <input class="input" type="number" min="0" step="5" [ngModel]="query().minArea" (change)="set({ minArea: num($any($event.target).value) })" /></label>
           @if (showBeds()) {
-          <div class="field"><span class="label">{{ 'f.beds' | t }}</span>
+          <div class="field beds"><span class="label">{{ 'f.beds' | t }}</span>
             <div class="seg">
               @for (b of [0, 1, 2, 3, 4]; track b) {
                 <button type="button" [class.on]="(query().minBedrooms ?? 0) === b" (click)="set({ minBedrooms: b || null })">{{ b ? b + '+' : ('f.any' | t) }}</button>
@@ -125,6 +118,8 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
     .fl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .extra { margin-top: 12px; align-items: end; gap: 14px; }
     .extra .field { width: 140px; }
+    .extra .field.beds { width: auto; }
+    .extra .check { min-height: 40px; }
     .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px; }
     .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 13.5px; color: var(--text-2); cursor: pointer; }
     .seg button.on { background: var(--action); color: var(--action-ink); }
@@ -165,6 +160,14 @@ export class SearchPage {
   protected listingTypes: ListingType[] = ['Sale', 'Rent'];
   protected types = PROPERTY_TYPES;
   /** Bedrooms only matter for apartments, houses and villas. */
+  protected cityOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.t('f.allCities') }, ...this.cities.map((c) => ({ value: c, label: c })),
+  ]);
+  protected typeOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.t('search.any') }, ...this.types.map((t) => ({ value: t, label: this.i18n.t('type.' + t) })),
+  ]);
+  protected sortOptions = computed<SelectOption[]>(() =>
+    this.sorts.map((s) => ({ value: s === 'recommended' ? '' : s, label: this.i18n.t('sort.' + s) })));
   protected showBeds = computed(() => { const t = this.query().propertyType; return !t || hasRooms(t); });
   setType(v: string) {
     const t = (v || null) as PropertyType | null;

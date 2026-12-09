@@ -40,3 +40,25 @@ const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 /** Short weekday, spelled out by hand because not every browser ships Albanian date names. */
 export function weekdayShort(d: Date, lang: 'sq' | 'en') { return (lang === 'sq' ? SQ_DAYS : EN_DAYS)[d.getDay()]; }
 export function dayMonth(d: Date, lang: 'sq' | 'en') { return `${d.getDate()} ${(lang === 'sq' ? SQ_MONTHS : EN_MONTHS)[d.getMonth()]}`; }
+
+const SQ_DAYS_LONG = ['e diel', 'e hënë', 'e martë', 'e mërkurë', 'e enjte', 'e premte', 'e shtunë'];
+const kosovoParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Belgrade', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short',
+});
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Date and time in Kosovo time with Albanian names, e.g. "e shtunë, 12 dhj, 12:00" (whatever the computer's time zone). */
+export function kosovoDate(iso: string | null | undefined, opts: { weekday?: boolean; year?: boolean } = {}) {
+  if (!iso) return '';
+  const p = Object.fromEntries(kosovoParts.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  const date = `${+p['day']} ${SQ_MONTHS[+p['month'] - 1]}${opts.year ? ' ' + p['year'] : ''}`;
+  const wd = opts.weekday ? SQ_DAYS_LONG[WD.indexOf(p['weekday'])] + ', ' : '';
+  return `${wd}${date}, ${p['hour']}:${p['minute']}`;
+}
+
+@Pipe({ name: 'kdate' })
+export class KosovoDatePipe implements PipeTransform {
+  transform(v: string | null | undefined, mode: 'short' | 'year' | 'weekday' = 'short') {
+    return kosovoDate(v, { weekday: mode === 'weekday', year: mode === 'year' });
+  }
+}

@@ -51,7 +51,10 @@ export interface PropertyDetail extends Omit<PropertyCard, 'coverImage' | 'image
 
 export interface CityStat { city: string; count: number; avgPricePerM2: number; }
 export interface SiteStats { activeListings: number; verifiedPercent: number; avgPricePerM2: number | null; topCity: string | null; newThisWeek: number; }
-export interface ContactInfo { companyName: string; phone: string; whatsApp: string; email: string; address: string; }
+export interface ContactInfo {
+  companyName: string; phone: string; whatsApp: string; email: string; address: string;
+  ownerName: string; ownerPhoto: string; ownerAvatar: string; businessNumber: string;
+}
 
 export interface PropertyQuery {
   listingType?: ListingType; propertyType?: PropertyType; city?: string; neighborhood?: string; q?: string;

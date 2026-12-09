@@ -39,7 +39,8 @@ public record TypeCountDto(PropertyType PropertyType, int Count, decimal MinPric
 
 public record SiteStatsDto(int ActiveListings, int VerifiedPercent, decimal? AvgPricePerM2, string? TopCity, int NewThisWeek);
 
-public record ContactInfoDto(string CompanyName, string Phone, string WhatsApp, string Email, string Address);
+public record ContactInfoDto(string CompanyName, string Phone, string WhatsApp, string Email, string Address,
+    string OwnerName, string OwnerPhoto, string OwnerAvatar, string BusinessNumber);
 
 public class PropertyQuery
 {

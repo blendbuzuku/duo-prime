@@ -3,14 +3,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ApiService } from '../core/api.service';
-import { TPipe } from '../core/i18n';
+import { I18n, TPipe } from '../core/i18n';
 import { EurPipe } from '../core/format';
 import { AdminPropertyRow, STATUSES } from '../core/models';
 import { Icon } from '../shared/icon';
+import { SelectComponent, SelectOption } from '../shared/select';
 
 @Component({
   selector: 'app-admin-properties',
-  imports: [RouterLink, FormsModule, DatePipe, TPipe, EurPipe, Icon],
+  imports: [SelectComponent, RouterLink, FormsModule, DatePipe, TPipe, EurPipe, Icon],
   template: `
     <div class="row top">
       <h1>Pronat</h1><div class="grow"></div>
@@ -18,10 +19,7 @@ import { Icon } from '../shared/icon';
     </div>
     <div class="row filters">
       <input class="input q" [(ngModel)]="q" (keyup.enter)="load(1)" placeholder="Kërko sipas titullit, qytetit, lagjes…" />
-      <select class="input st" [(ngModel)]="status" (ngModelChange)="load(1)">
-        <option value="">Të gjitha statuset</option>
-        @for (s of statuses; track s) { <option [value]="s">{{ 'status.' + s | t }}</option> }
-      </select>
+      <app-select class="st" [(ngModel)]="status" (ngModelChange)="load(1)" [options]="statusOptions" ariaLabel="Statusi" />
     </div>
     <div class="card tablewrap">
       <table>
@@ -59,7 +57,7 @@ import { Icon } from '../shared/icon';
   `,
   styles: `
     .top { margin-bottom: 18px; } h1 { font-size: 28px; }
-    .filters { margin-bottom: 14px; gap: 10px; } .q { max-width: 380px; } .st { max-width: 220px; }
+    .filters { margin-bottom: 14px; gap: 10px; } .q { max-width: 380px; } .st { width: 220px; }
     .tablewrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th { text-align: left; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); padding: 14px 12px; border-bottom: 1px solid var(--line); }
@@ -85,6 +83,11 @@ export class AdminPropertyList {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   protected statuses = STATUSES;
+  private i18n = inject(I18n);
+  protected statusOptions: SelectOption[] = [
+    { value: '', label: 'Të gjitha statuset' },
+    ...STATUSES.map((s) => ({ value: s, label: this.i18n.t('status.' + s) })),
+  ];
   protected rows = signal<AdminPropertyRow[]>([]);
   protected total = signal(0);
   protected page = signal(1);

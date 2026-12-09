@@ -35,6 +35,7 @@ import { Logo } from '../shared/logo';
         <nav class="nav">
           <a routerLink="/kerko" [queryParams]="{ listingType: 'Sale' }">{{ 'nav.buy' | t }}</a>
           <a routerLink="/kerko" [queryParams]="{ listingType: 'Rent' }">{{ 'nav.rent' | t }}</a>
+          <a routerLink="/rreth-nesh" routerLinkActive="on">{{ 'nav.about' | t }}</a>
           <a routerLink="/kontakt" routerLinkActive="on">{{ 'nav.contact' | t }}</a>
         </nav>
         <button class="menu" type="button" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()">
@@ -50,6 +51,7 @@ import { Logo } from '../shared/logo';
           <a routerLink="/kerko" [queryParams]="{ listingType: 'Sale' }" (click)="menu.set(false)">{{ 'nav.buy' | t }}</a>
           <a routerLink="/kerko" [queryParams]="{ listingType: 'Rent' }" (click)="menu.set(false)">{{ 'nav.rent' | t }}</a>
           <a routerLink="/te-ruajturat" (click)="menu.set(false)">{{ 'nav.saved' | t }}</a>
+          <a routerLink="/rreth-nesh" (click)="menu.set(false)">{{ 'nav.about' | t }}</a>
           <a routerLink="/kontakt" (click)="menu.set(false)">{{ 'nav.contact' | t }}</a>
           @if (contact(); as c) {
             <div class="mcontact">
@@ -86,6 +88,7 @@ import { Logo } from '../shared/logo';
             <a routerLink="/kerko" [queryParams]="{ listingType: 'Sale' }">{{ 'nav.buy' | t }}</a>
             <a routerLink="/kerko" [queryParams]="{ listingType: 'Rent' }">{{ 'nav.rent' | t }}</a>
             <a routerLink="/te-ruajturat">{{ 'nav.saved' | t }}</a>
+            <a routerLink="/rreth-nesh">{{ 'nav.about' | t }}</a>
             <a routerLink="/kontakt">{{ 'nav.contact' | t }}</a>
           </div>
           @if (contact(); as c) {
@@ -97,7 +100,7 @@ import { Logo } from '../shared/logo';
             </div>
           }
         </div>
-        <div class="legal faint">© {{ year }} {{ contact()?.companyName ?? 'DUO PRIME SH.P.K' }}. {{ 'footer.rights' | t }}</div>
+        <div class="legal faint">© {{ year }} {{ contact()?.companyName ?? 'DUO PRIME SH.P.K.' }}@if (contact()?.businessNumber; as nui) { · {{ 'footer.nui' | t }}: {{ nui }} } · {{ 'footer.rights' | t }}</div>
       </div>
     </footer>
   `,
@@ -135,7 +138,8 @@ import { Logo } from '../shared/logo';
     .links { display: flex; flex-direction: column; gap: 10px; color: var(--text-2); }
     .links .caps { color: var(--gold); margin-bottom: 4px; }
     .links a:hover { color: var(--ivory); }
-    .legal { font-size: 12.5px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .legal { font-size: 12.5px; padding: 20px 0 64px; border-top: 1px solid var(--line); text-align: right; }
+    @media (max-width: 760px) { .legal { text-align: center; padding-bottom: 80px; } }
     @media (max-width: 820px) {
       .irow { gap: 16px; justify-content: space-between; }
       .irow a:nth-child(2) { display: none; }

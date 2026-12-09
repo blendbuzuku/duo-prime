@@ -3,17 +3,18 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { ApiService } from '../core/api.service';
-import { TPipe } from '../core/i18n';
+import { I18n } from '../core/i18n';
 import { EurPipe } from '../core/format';
 import { CITIES, CITY_CENTERS, ListingStatus, ListingType, PROPERTY_TYPES, PropertyDetail, PropertyImage, PropertyType, PropertyUpsert, STATUSES, hasRooms, isBuilding, toAres } from '../core/models';
 import { Icon } from '../shared/icon';
+import { SelectComponent, SelectOption } from '../shared/select';
 import { LocationPicker } from './location-picker';
 
 const FEATURE_SUGGESTIONS = ['Leje ndërtimi', 'Qasje në rrugë', 'Rrymë', 'Ujë', 'Kanalizim', 'Vitrinë në rrugë', 'Ballkon', 'Ngrohje qendrore', 'Kondicioner', 'Depo', 'Kuzhinë e pajisur', 'Pamje nga qyteti', 'Dyer të blinduara', 'Interfon me video', 'Oborr', 'Garazh', 'Afër shkollës', 'Panele solare'];
 
 @Component({
   selector: 'app-admin-property-edit',
-  imports: [ReactiveFormsModule, RouterLink, TPipe, EurPipe, Icon, LocationPicker],
+  imports: [SelectComponent, ReactiveFormsModule, RouterLink, EurPipe, Icon, LocationPicker],
   template: `
     <div class="row top">
       <a class="btn btn-sm" routerLink="/admin/prona"><app-icon name="back" [size]="15" />Pronat</a>
@@ -29,12 +30,12 @@ const FEATURE_SUGGESTIONS = ['Leje ndërtimi', 'Qasje në rrugë', 'Rrymë', 'Uj
         <section class="card panel">
           <h2>1. Bazat</h2>
           <div class="grid3">
-            <label class="field"><span class="label">Lloji i shpalljes</span>
-              <select class="input" formControlName="listingType">@for (l of listingTypes; track l) { <option [value]="l">{{ 'lt.' + l | t }}</option> }</select></label>
-            <label class="field"><span class="label">Lloji i pronës</span>
-              <select class="input" formControlName="propertyType">@for (t of types; track t) { <option [value]="t">{{ 'type.' + t | t }}</option> }</select></label>
-            <label class="field"><span class="label">Statusi</span>
-              <select class="input" formControlName="status">@for (s of statuses; track s) { <option [value]="s">{{ 'status.' + s | t }}</option> }</select></label>
+            <div class="field"><span class="label">Lloji i shpalljes</span>
+              <app-select class="block" formControlName="listingType" [options]="opts(listingTypes, 'lt.')" ariaLabel="Lloji i shpalljes" /></div>
+            <div class="field"><span class="label">Lloji i pronës</span>
+              <app-select class="block" formControlName="propertyType" [options]="opts(types, 'type.')" ariaLabel="Lloji i pronës" /></div>
+            <div class="field"><span class="label">Statusi</span>
+              <app-select class="block" formControlName="status" [options]="opts(statuses, 'status.')" ariaLabel="Statusi" /></div>
           </div>
           <label class="field"><span class="label">Titulli (shqip) *</span>
             <input class="input" formControlName="title" placeholder="p.sh. Banesë 2+1 në Arbëri, Prishtinë" />
@@ -289,6 +290,14 @@ export class AdminPropertyEdit {
   protected uploading = signal(false);
   protected progress = signal(0);
   protected photoError = signal('');
+  private i18n = inject(I18n);
+  private optCache = new Map<string, SelectOption[]>();
+  /** Dropdown options with Albanian labels (cached so the same array is reused). */
+  protected opts(values: readonly string[], prefix: string) {
+    let o = this.optCache.get(prefix);
+    if (!o) { o = values.map((v) => ({ value: v, label: this.i18n.t(prefix + v) })); this.optCache.set(prefix, o); }
+    return o;
+  }
   protected videoFile = signal<string | null>(null);
   protected videoOver = signal(false);
   protected videoUploading = signal(false);

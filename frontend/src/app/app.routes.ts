@@ -27,6 +27,7 @@ export const routes: Routes = [
       { path: '', loadComponent: () => import('./pages/home').then((m) => m.HomePage), title: 'DUO PRIME · Pronat në Kosovë' },
       { path: 'kerko', loadComponent: () => import('./pages/search').then((m) => m.SearchPage), title: 'Kërko prona · DUO PRIME' },
       { path: 'prona/:slug', loadComponent: () => import('./pages/property').then((m) => m.PropertyPage) },
+      { path: 'rreth-nesh', loadComponent: () => import('./pages/about').then((m) => m.AboutPage), title: 'Rreth nesh · DUO PRIME' },
       { path: 'te-ruajturat', loadComponent: () => import('./pages/saved').then((m) => m.SavedPage), title: 'Të ruajturat · DUO PRIME' },
       { path: 'kontakt', loadComponent: () => import('./pages/contact').then((m) => m.ContactPage), title: 'Kontakt · DUO PRIME' },
       { path: '**', redirectTo: '' },

@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DatePipe } from '@angular/common';
+import { KosovoDatePipe } from '../core/format';
 import { ApiService } from '../core/api.service';
+import { InquiryAlerts } from '../core/inquiry-alerts.service';
 import { Inquiry } from '../core/models';
 import { Icon } from '../shared/icon';
 
 @Component({
   selector: 'app-admin-inquiries',
-  imports: [RouterLink, DatePipe, Icon],
+  imports: [RouterLink, KosovoDatePipe, Icon],
   template: `
     <div class="row top">
       <h1>Kërkesat</h1><div class="grow"></div>
@@ -22,8 +23,8 @@ import { Icon } from '../shared/icon';
         <div class="card item" [class.done]="i.isHandled">
           <div class="row">
             <span [class]="i.type === 'Viewing' ? 'badge badge-new' : 'badge badge-neutral'">
-              <app-icon [name]="i.type === 'Viewing' ? 'calendar' : 'mail'" [size]="13" />{{ i.type === 'Viewing' ? 'Kërkesë për shikim' : 'Pyetje' }}</span>
-            <span class="faint small">{{ i.createdAt | date: 'd MMM yyyy, HH:mm' }}</span>
+              <app-icon [name]="i.type === 'Viewing' ? 'calendar' : 'mail'" [size]="13" />{{ i.type === 'Viewing' ? 'Termin për ta parë pronën' : 'Pyetje' }}</span>
+            <span class="faint small">{{ i.createdAt | kdate: 'year' }}</span>
             <div class="grow"></div>
             <button class="btn btn-sm" type="button" (click)="toggle(i)"><app-icon name="check" [size]="15" />{{ i.isHandled ? 'Rihap' : 'Shëno si të kryer' }}</button>
             <button class="btn btn-sm icon-btn btn-danger" type="button" (click)="remove(i)" aria-label="Fshi"><app-icon name="trash" [size]="15" /></button>
@@ -33,7 +34,7 @@ import { Icon } from '../shared/icon';
             <a class="btn btn-sm btn-wa" [href]="'https://wa.me/' + waNumber(i.phone)" target="_blank" rel="noopener"><app-icon name="wa" [size]="14" />WhatsApp</a>
             @if (i.email) { <a class="btn btn-sm" [href]="'mailto:' + i.email"><app-icon name="mail" [size]="14" />{{ i.email }}</a> }
           </div>
-          @if (i.preferredDate) { <p class="when"><app-icon name="calendar" [size]="14" /> Dëshiron të vijë: <b>{{ i.preferredDate | date: 'EEEE d MMM, HH:mm' }}</b></p> }
+          @if (i.preferredDate) { <p class="when"><app-icon name="calendar" [size]="14" /> Termini për ta parë pronën: <b>{{ i.preferredDate | kdate: 'weekday' }}</b></p> }
           @if (i.message) { <p class="msg">{{ i.message }}</p> }
           @if (i.propertyTitle) { <a class="prop" [routerLink]="['/admin/prona', i.propertyId]"><app-icon name="home" [size]="14" /> {{ i.propertyTitle }}</a> }
         </div>
@@ -58,6 +59,7 @@ import { Icon } from '../shared/icon';
 })
 export class AdminInquiries {
   private api = inject(ApiService);
+  private alerts = inject(InquiryAlerts);
   protected items = signal<Inquiry[]>([]);
   protected total = signal(0);
   protected filter = signal<boolean | undefined>(false);
@@ -73,12 +75,13 @@ export class AdminInquiries {
     this.api.setInquiryHandled(i.id, !i.isHandled).subscribe(() => {
       if (this.filter() === undefined) this.items.update((x) => x.map((y) => (y.id === i.id ? { ...y, isHandled: !y.isHandled } : y)));
       else { this.items.update((x) => x.filter((y) => y.id !== i.id)); this.total.update((t) => t - 1); }
+      this.alerts.refresh();
     });
   }
 
   remove(i: Inquiry) {
     if (!confirm(`Ta fshij kërkesën nga ${i.name}?`)) return;
-    this.api.deleteInquiry(i.id).subscribe(() => { this.items.update((x) => x.filter((y) => y.id !== i.id)); this.total.update((t) => t - 1); });
+    this.api.deleteInquiry(i.id).subscribe(() => { this.items.update((x) => x.filter((y) => y.id !== i.id)); this.total.update((t) => t - 1); this.alerts.refresh(); });
   }
 
   /** Turns a local Kosovo number (044…) into WhatsApp format (38344…). */

@@ -11,12 +11,18 @@ namespace DuoPrime.Api.Endpoints;
 
 public class CompanyOptions
 {
-    public string Name { get; set; } = "DUO PRIME SH.P.K";
+    public string Name { get; set; } = "DUO PRIME SH.P.K.";
     public string Phone { get; set; } = "";
     /// <summary>WhatsApp number in international format without "+" or spaces, e.g. 38344123456.</summary>
     public string WhatsApp { get; set; } = "";
     public string Email { get; set; } = "";
     public string Address { get; set; } = "";
+    /// <summary>Business registration number (Numri i biznesit), shown in the footer.</summary>
+    public string BusinessNumber { get; set; } = "";
+    /// <summary>Owner shown in "Meet the owner", the About page and on every listing. Leave empty to show only the role.</summary>
+    public string OwnerName { get; set; } = "";
+    public string OwnerPhoto { get; set; } = "/team/owner.jpg";
+    public string OwnerAvatar { get; set; } = "/team/owner-face.jpg";
 }
 
 public static class PublicEndpoints
@@ -33,7 +39,8 @@ public static class PublicEndpoints
         api.MapGet("/meta/stats", StatsAsync);
         api.MapGet("/meta/types", TypesAsync);
         api.MapGet("/meta/contact", (IOptions<CompanyOptions> o) =>
-            new ContactInfoDto(o.Value.Name, o.Value.Phone, o.Value.WhatsApp, o.Value.Email, o.Value.Address));
+            new ContactInfoDto(o.Value.Name, o.Value.Phone, o.Value.WhatsApp, o.Value.Email, o.Value.Address,
+            o.Value.OwnerName, o.Value.OwnerPhoto, o.Value.OwnerAvatar, o.Value.BusinessNumber));
         api.MapPost("/inquiries", CreateInquiryAsync).RequireRateLimiting("inquiries");
     }
 
@@ -151,7 +158,7 @@ public static class PublicEndpoints
     }
 
     private static async Task<Results<Created, ValidationProblem, NotFound>> CreateInquiryAsync(
-        InquiryRequest r, AppDbContext db, ILoggerFactory lf, CancellationToken ct)
+        InquiryRequest r, AppDbContext db, InquiryMailer mailer, ILoggerFactory lf, CancellationToken ct)
     {
         // Bots fill the hidden "website" field. Pretend it worked and drop it.
         if (!string.IsNullOrEmpty(r.Website)) return TypedResults.Created();
@@ -162,7 +169,7 @@ public static class PublicEndpoints
         if (r.PropertyId is { } pid && !await db.Properties.AnyAsync(p => p.Id == pid && p.Status != ListingStatus.Draft, ct))
             return TypedResults.NotFound();
 
-        db.Inquiries.Add(new Inquiry
+        var inquiry = new Inquiry
         {
             PropertyId = r.PropertyId,
             Type = r.Type,
@@ -171,8 +178,13 @@ public static class PublicEndpoints
             Email = string.IsNullOrWhiteSpace(r.Email) ? null : r.Email.Trim(),
             Message = string.IsNullOrWhiteSpace(r.Message) ? null : r.Message.Trim(),
             PreferredDate = r.PreferredDate?.ToUniversalTime(),
-        });
+        };
+        db.Inquiries.Add(inquiry);
         await db.SaveChangesAsync(ct);
+        var prop = r.PropertyId is { } id
+            ? await db.Properties.AsNoTracking().Where(p => p.Id == id).Select(p => new { p.Title, p.Slug }).FirstOrDefaultAsync(ct)
+            : null;
+        mailer.Enqueue(new InquiryMail(inquiry, prop?.Title, prop?.Slug));
         lf.CreateLogger("Inquiries").LogInformation("New {Type} inquiry for property {PropertyId}", r.Type, r.PropertyId);
         return TypedResults.Created();
     }

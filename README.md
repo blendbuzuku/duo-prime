@@ -14,7 +14,7 @@ Real estate website for Kosovo. Visitors browse, save and enquire about properti
 - Every property type is handled: land shows its size in ari (1 ar = 100 m²) and price per ar, with no rooms
 - Search with filters, sorting, and list and map side by side (price pins, "search this area", already-viewed pins)
 - Property page: photo gallery, uploaded video player, verified and ownership badges, **fair price check** (price per m² compared with similar listings in the same neighbourhood), monthly mortgage calculator, features, location map
-- Contact on every listing: WhatsApp (pre-filled message), call, **book a viewing** (pick a day and time) or ask a question
+- Contact on every listing: WhatsApp (pre-filled message), call, or ask a question. Hovering WhatsApp or Call shows that the owner answers personally
 - Saved homes kept in the visitor's browser, no account needed
 - Spam protection: hidden honeypot field and rate limits
 
@@ -77,8 +77,30 @@ Settings live in `backend/DuoPrime.Api/appsettings.json`. For production, set se
 | `Company:Phone`, `Company:WhatsApp`, `Company:Email`, `Company:Address` | `Company__WhatsApp` etc. | Shown on the site. WhatsApp number in international format without `+`, e.g. `38344123456` |
 | `Storage:UploadsPath` | `Storage__UploadsPath` | Folder for uploaded photos and videos. Back it up together with the database |
 | `Storage:MaxVideoBytes` | `Storage__MaxVideoBytes` | Largest video upload in bytes. Default 524288000 (500 MB). The server allows at most about 520 MB per request |
+| `Company:OwnerName` | `Company__OwnerName` | Owner's name shown in "Meet the owner", the About page and on every listing. Photos live in `frontend/public/team/` |
 | `Seed:SampleData` | `Seed__SampleData` | `true` adds demo listings to an empty database. Keep `false` in production |
 | `Cors:Origins` | `Cors__Origins__0` | Only needed if the website and the API run on different domains |
+
+## E-mail for new enquiries
+
+Every question from the site is saved in the admin panel. It can also be e-mailed to the company inbox (`Company:Email`, now duoprime.shpk@gmail.com).
+
+1. In the Google account of duoprime.shpk@gmail.com, turn on 2-Step Verification, then create an **App password** (Google Account → Security → App passwords).
+2. Create `backend/DuoPrime.Api/appsettings.Local.json` (git ignores it, so the password never goes to GitHub):
+
+```json
+{
+  "Email": {
+    "User": "duoprime.shpk@gmail.com",
+    "Password": "the 16-letter app password",
+    "SiteUrl": "https://your-domain.com"
+  }
+}
+```
+
+3. Restart the API. The log says "Sent e-mail for enquiry …" after each new enquiry. Replies to the e-mail go straight to the visitor when they left an e-mail address.
+
+On a server you can use the environment variables `Email__User`, `Email__Password` and `Email__SiteUrl` instead.
 
 ## Deploy
 

@@ -15,6 +15,7 @@ import { weekdayShort } from '../core/format';
     } @else {
       <form (ngSubmit)="submit()" class="form" #f="ngForm">
         @if (type() === 'Viewing') {
+          <p class="hint">{{ 'p.bookHint' | t }}</p>
           <div class="days" role="radiogroup" [attr.aria-label]="'form.date' | t">
             @for (d of days; track d.iso) {
               <button type="button" role="radio" [attr.aria-checked]="day() === d.iso" [class.on]="day() === d.iso" (click)="day.set(d.iso)">
@@ -46,6 +47,7 @@ import { weekdayShort } from '../core/format';
     }
   `,
   styles: `
+    .hint { margin: 2px 0 -2px; font-size: 13.5px; color: var(--text-2); }
     .form { display: flex; flex-direction: column; gap: 10px; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
