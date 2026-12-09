@@ -56,7 +56,8 @@ import { SelectComponent, SelectOption } from '../shared/select';
     }
   `,
   styles: `
-    .top { margin-bottom: 18px; } h1 { font-size: 28px; }
+    .top { margin-bottom: 18px; flex-wrap: wrap; } h1 { font-size: 28px; }
+    @media (max-width: 860px) { .top .btn-action { display: none; } }
     .filters { margin-bottom: 14px; gap: 10px; } .q { max-width: 380px; } .st { width: 220px; }
     .tablewrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }

@@ -184,7 +184,7 @@ public static class PublicEndpoints
         var prop = r.PropertyId is { } id
             ? await db.Properties.AsNoTracking().Where(p => p.Id == id).Select(p => new { p.Title, p.Slug }).FirstOrDefaultAsync(ct)
             : null;
-        mailer.Enqueue(new InquiryMail(inquiry, prop?.Title, prop?.Slug));
+        mailer.Enqueue(new InquiryMail(inquiry, prop?.Title, prop?.Slug, r.Lang == "en" ? "en" : "sq"));
         lf.CreateLogger("Inquiries").LogInformation("New {Type} inquiry for property {PropertyId}", r.Type, r.PropertyId);
         return TypedResults.Created();
     }

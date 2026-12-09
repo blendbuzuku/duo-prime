@@ -65,7 +65,7 @@ export interface PropertyQuery {
 
 export interface InquiryRequest {
   propertyId?: number | null; type: InquiryType; name: string; phone: string; email?: string | null;
-  message?: string | null; preferredDate?: string | null; website?: string;
+  message?: string | null; preferredDate?: string | null; website?: string; lang?: string;
 }
 
 export interface Inquiry {

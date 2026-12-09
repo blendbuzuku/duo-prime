@@ -201,7 +201,8 @@ const FEATURE_SUGGESTIONS = ['Leje ndërtimi', 'Qasje në rrugë', 'Rrymë', 'Uj
     </form>
   `,
   styles: `
-    .top { margin-bottom: 18px; gap: 14px; } h1 { font-size: 26px; }
+    .top { margin-bottom: 18px; gap: 14px; flex-wrap: wrap; } h1 { font-size: 26px; }
+    @media (max-width: 600px) { .top h1 { order: -1; width: 100%; } .top .grow { display: none; } }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
     .col { display: flex; flex-direction: column; gap: 18px; }
     section { display: flex; flex-direction: column; gap: 14px; }

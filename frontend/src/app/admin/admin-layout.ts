@@ -50,10 +50,16 @@ import { Logo } from '../shared/logo';
     .content { padding: 30px 34px 60px; min-width: 0; }
     @media (max-width: 860px) {
       .shell { grid-template-columns: 1fr; }
-      .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
-      .tag, .grow { display: none; }
-      nav { flex-direction: row; flex-wrap: wrap; }
-      .newbtn { margin: 0; width: auto; }
+      .side { position: sticky; top: 0; z-index: 20; height: auto; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px 8px; padding: 12px 14px; background: rgba(7,19,15,.96); backdrop-filter: blur(10px); border-right: 0; border-bottom: 1px solid var(--line); }
+      .tag, .grow, a.link { display: none; }
+      .brand { grid-column: 1; grid-row: 1; padding: 0; }
+      .newbtn { grid-column: 2; grid-row: 1; margin: 0; width: auto; height: 40px; padding: 0 6px 0 14px; font-size: 12px; }
+      .newbtn .knob { width: 28px; height: 28px; }
+      .side > button.link { grid-column: 3; grid-row: 1; padding: 8px; font-size: 0; gap: 0; }
+      nav { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+      nav a { position: relative; flex-direction: column; gap: 3px; padding: 8px 2px; font-size: 12px; text-align: center; }
+      .badge { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; }
+      .notif { grid-column: 1 / -1; grid-row: 3; margin: 0; padding: 8px 12px; font-size: 12.5px; }
       .content { padding: 20px 14px 60px; }
     }
   `,

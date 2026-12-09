@@ -55,6 +55,13 @@ import { Icon } from '../shared/icon';
     .prop:hover { color: var(--gold); }
     .msg { background: rgba(255,255,255,.04); border-radius: 12px; padding: 12px 14px; white-space: pre-line; }
     .small { font-size: 12.5px; } .more { margin-top: 14px; }
+    .top, .item > .row { flex-wrap: wrap; }
+    .who a { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 600px) {
+      .top .grow { display: none; } .seg { width: 100%; } .seg button { flex: 1; padding: 8px 6px; }
+      .item { padding: 16px; } .item > .row .btn:not(.icon-btn) { flex: 1; }
+      .who a { text-transform: none; letter-spacing: 0; }
+    }
   `,
 })
 export class AdminInquiries {

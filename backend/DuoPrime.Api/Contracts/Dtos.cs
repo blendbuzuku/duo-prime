@@ -76,6 +76,8 @@ public class InquiryRequest
     [EmailAddress, StringLength(160)] public string? Email { get; set; }
     [StringLength(2000)] public string? Message { get; set; }
     public DateTime? PreferredDate { get; set; }
+    /// <summary>Site language of the visitor ("sq" or "en"), used for their confirmation e-mail.</summary>
+    [StringLength(5)] public string? Lang { get; set; }
     /// <summary>Honeypot field. Real people leave it empty.</summary>
     public string? Website { get; set; }
 }

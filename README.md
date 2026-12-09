@@ -83,7 +83,7 @@ Settings live in `backend/DuoPrime.Api/appsettings.json`. For production, set se
 
 ## E-mail for new enquiries
 
-Every question from the site is saved in the admin panel. It can also be e-mailed to the company inbox (`Company:Email`, now duoprime.shpk@gmail.com).
+Every question from the site is saved in the admin panel. It can also be e-mailed to the company inbox (`Company:Email`, now duoprime.shpk@gmail.com). If the visitor leaves an e-mail address, they get a copy of their message (in Albanian or English, at most 3 per address per day; turn off with `Email:SendVisitorCopy: false`).
 
 1. In the Google account of duoprime.shpk@gmail.com, turn on 2-Step Verification, then create an **App password** (Google Account → Security → App passwords).
 2. Create `backend/DuoPrime.Api/appsettings.Local.json` (git ignores it, so the password never goes to GitHub):
