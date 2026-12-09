@@ -48,6 +48,8 @@ public class Property
 
     public List<string> Features { get; set; } = [];
     public string? VideoUrl { get; set; }
+    /// <summary>Video file uploaded by the admin (MP4, WebM or MOV), served from /uploads.</summary>
+    public string? VideoFileUrl { get; set; }
     public string? VirtualTourUrl { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

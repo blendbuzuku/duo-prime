@@ -12,6 +12,9 @@ namespace DuoPrime.Api.Endpoints;
 
 public static class AdminEndpoints
 {
+    /// <summary>Request size allowed for a video upload: the 500 MB video limit plus room for the form.</summary>
+    private const long VideoRequestLimit = 520L * 1024 * 1024;
+
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
         var admin = app.MapGroup("/api/admin").WithTags("Admin").RequireAuthorization(TokenService.AdminRole);
@@ -126,6 +129,40 @@ public static class AdminEndpoints
             await db.SaveChangesAsync(ct);
             return TypedResults.Ok(p.Images.OrderBy(i => i.SortOrder).Select(i => new ImageDto(i.Id, i.Url, i.SortOrder)).ToList());
         }).DisableAntiforgery(); // JWT in the Authorization header, not cookies, so CSRF does not apply.
+
+        // ---- Video (one uploaded video per listing) ----
+        admin.MapPost("/properties/{id:int}/video", async Task<Results<Ok<VideoDto>, NotFound, ValidationProblem>> (
+            int id, IFormFile file, AppDbContext db, ImageStorage storage, CancellationToken ct) =>
+        {
+            var p = await db.Properties.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (p is null) return TypedResults.NotFound();
+            string url;
+            try { url = await storage.SaveVideoAsync(file, id, ct); }
+            catch (InvalidDataException ex)
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["file"] = [ex.Message] });
+            }
+            if (p.VideoFileUrl is { } old) storage.Delete(old);
+            p.VideoFileUrl = url;
+            p.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+            return TypedResults.Ok(new VideoDto(url));
+        })
+        .DisableAntiforgery()
+        .WithMetadata(new RequestSizeLimitAttribute(VideoRequestLimit))
+        .WithFormOptions(multipartBodyLengthLimit: VideoRequestLimit);
+
+        admin.MapDelete("/properties/{id:int}/video", async Task<Results<NoContent, NotFound>> (
+            int id, AppDbContext db, ImageStorage storage, CancellationToken ct) =>
+        {
+            var p = await db.Properties.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (p is null) return TypedResults.NotFound();
+            if (p.VideoFileUrl is { } old) storage.Delete(old);
+            p.VideoFileUrl = null;
+            p.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+            return TypedResults.NoContent();
+        });
 
         admin.MapPut("/properties/{id:int}/images/order", async Task<Results<NoContent, NotFound>> (
             int id, ReorderImagesRequest r, AppDbContext db, CancellationToken ct) =>

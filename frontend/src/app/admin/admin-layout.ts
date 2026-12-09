@@ -28,13 +28,13 @@ import { Logo } from '../shared/logo';
   `,
   styles: `
     .shell { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
-    .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 22px 16px; background: rgba(5,15,36,.75); border-right: 1px solid var(--line); }
+    .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 22px 16px; background: rgba(7,19,15,.75); border-right: 1px solid var(--line); }
     .brand { padding: 0 8px; }
-    .tag { align-self: flex-start; margin: 6px 8px 16px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--action); }
+    .tag { align-self: flex-start; margin: 6px 8px 16px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
     nav { display: flex; flex-direction: column; gap: 4px; }
     nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; font-weight: 600; color: var(--text-2); }
     nav a:hover { background: rgba(255,255,255,.05); color: var(--text); }
-    nav a.on { background: rgba(255,178,30,.12); color: var(--action); }
+    nav a.on { background: rgba(194,84,48,.12); color: var(--gold); }
     .newbtn { margin-top: 18px; }
     .grow { flex: 1; }
     .link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; background: none; color: var(--text-3); font-weight: 600; cursor: pointer; text-align: left; }

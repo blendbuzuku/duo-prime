@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA9DA"/><stop offset="1" stop-color="#D3E8F5"/></linearGradient></defs>
+<rect width="800" height="600" fill="url(#s)"/>
+<rect y="440" width="800" height="160" fill="#93B57F"/>
+<rect x="110" y="250" width="330" height="190" fill="#F3EEE4"/><rect x="420" y="190" width="270" height="250" fill="#E9E2D3"/>
+<rect x="95" y="236" width="360" height="18" fill="#3A3F47"/><rect x="405" y="176" width="300" height="18" fill="#3A3F47"/>
+<rect x="140" y="290" width="270" height="120" fill="#8CB6D6"/><g stroke="#3A3F47" stroke-width="4"><path d="M230 290 V410"/><path d="M320 290 V410"/></g>
+<rect x="450" y="230" width="90" height="70" fill="#8CB6D6"/><rect x="570" y="230" width="90" height="70" fill="#8CB6D6"/><rect x="530" y="330" width="70" height="110" fill="#5B4636"/>
+<rect x="90" y="470" width="420" height="80" rx="6" fill="#4FB3D9"/><rect x="90" y="470" width="420" height="10" fill="#D8EEF7"/>
+<g fill="#4E7F45"><circle cx="730" cy="400" r="40"/><circle cx="60" cy="400" r="34"/></g>
+</svg>

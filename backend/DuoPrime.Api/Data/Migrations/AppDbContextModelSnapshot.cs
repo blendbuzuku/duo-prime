@@ -225,6 +225,9 @@ namespace DuoPrime.Api.Data.Migrations
                     b.Property<DateTime?>("VerifiedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("VideoFileUrl")
+                        .HasColumnType("text");
+
                     b.Property<string>("VideoUrl")
                         .HasColumnType("text");
 

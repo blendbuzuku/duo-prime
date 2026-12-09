@@ -25,13 +25,17 @@ public record PropertyDetailDto(
     bool HasElevator, bool HasParking, bool IsFurnished,
     string City, string? Neighborhood, string? Address, double? Latitude, double? Longitude,
     bool IsVerified, bool OwnershipChecked, bool IsFeatured, DateTime? VerifiedAt,
-    List<string> Features, string? VideoUrl, string? VirtualTourUrl,
+    List<string> Features, string? VideoUrl, string? VideoFileUrl, string? VirtualTourUrl,
     List<ImageDto> Images, DateTime CreatedAt, DateTime UpdatedAt,
     decimal? AreaAvgPricePerM2, int? PriceVsAreaPercent, int ComparableCount);
 
 public record ImageDto(int Id, string Url, int SortOrder);
 
+public record VideoDto(string Url);
+
 public record CityStatDto(string City, int Count, decimal AvgPricePerM2);
+
+public record TypeCountDto(PropertyType PropertyType, int Count, decimal MinPrice);
 
 public record SiteStatsDto(int ActiveListings, int VerifiedPercent, decimal? AvgPricePerM2, string? TopCity, int NewThisWeek);
 

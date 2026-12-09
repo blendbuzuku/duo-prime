@@ -6,7 +6,7 @@ import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { I18n, TPipe } from '../core/i18n';
 import { NumPipe } from '../core/format';
-import { CITIES, ListingType, PROPERTY_TYPES, PropertyCard, PropertyQuery, PropertyType } from '../core/models';
+import { CITIES, ListingType, PROPERTY_TYPES, hasRooms, PropertyCard, PropertyQuery, PropertyType } from '../core/models';
 import { Icon } from '../shared/icon';
 import { PropertyCardComponent } from '../shared/property-card';
 import { ListingMap } from '../shared/listing-map';
@@ -35,7 +35,7 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
           <option value="">{{ 'f.allCities' | t }}</option>
           @for (c of cities; track c) { <option [value]="c">{{ c }}</option> }
         </select>
-        <select class="input sel" [ngModel]="query().propertyType ?? ''" (ngModelChange)="set({ propertyType: $event || null })" [attr.aria-label]="'search.type' | t">
+        <select class="input sel" [ngModel]="query().propertyType ?? ''" (ngModelChange)="setType($event)" [attr.aria-label]="'search.type' | t">
           <option value="">{{ 'search.any' | t }}</option>
           @for (t of types; track t) { <option [value]="t">{{ 'type.' + t | t }}</option> }
         </select>
@@ -55,6 +55,7 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
             <input class="input" type="number" min="0" step="1000" [ngModel]="query().maxPrice" (change)="set({ maxPrice: num($any($event.target).value) })" /></label>
           <label class="field"><span class="label">{{ 'f.minArea' | t }}</span>
             <input class="input" type="number" min="0" step="5" [ngModel]="query().minArea" (change)="set({ minArea: num($any($event.target).value) })" /></label>
+          @if (showBeds()) {
           <div class="field"><span class="label">{{ 'f.beds' | t }}</span>
             <div class="seg">
               @for (b of [0, 1, 2, 3, 4]; track b) {
@@ -62,6 +63,7 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
               }
             </div>
           </div>
+          }
           <label class="check"><input type="checkbox" [checked]="query().verifiedOnly" (change)="set({ verifiedOnly: $any($event.target).checked || null })" />{{ 'f.verified' | t }}</label>
           <label class="check"><input type="checkbox" [checked]="query().priceDropped" (change)="set({ priceDropped: $any($event.target).checked || null })" />{{ 'f.drops' | t }}</label>
           <button class="btn btn-sm btn-ghost" type="button" (click)="clear()">{{ 'f.clear' | t }}</button>
@@ -119,18 +121,18 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
     </button>
   `,
   styles: `
-    .filters { position: sticky; top: 70px; z-index: 900; background: rgba(7,22,49,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 12px 20px; }
+    .filters { position: sticky; top: 76px; z-index: 900; background: rgba(11,28,23,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 12px 20px; }
     .fl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .extra { margin-top: 12px; align-items: end; gap: 14px; }
     .extra .field { width: 140px; }
     .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px; }
     .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 13.5px; color: var(--text-2); cursor: pointer; }
     .seg button.on { background: var(--action); color: var(--action-ink); }
-    .searchbox { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(5,15,36,.55); width: 260px; color: var(--text-3); }
+    .searchbox { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(7,19,15,.55); width: 260px; color: var(--text-3); }
     .searchbox:focus-within { border-color: var(--action); }
     .searchbox input { border: 0; background: none; outline: none; flex: 1; color: var(--text); min-width: 0; }
     .sel { width: auto; min-height: 40px; border-radius: 999px; padding-top: 6px; padding-bottom: 6px; font-weight: 600; font-size: 13.5px; }
-    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 70px - 65px); }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 76px - 65px); }
     .list { overflow-y: auto; padding: 20px 22px 40px; }
     .lhead { margin-bottom: 14px; }
     .lhead h1 { font-size: 20px; font-weight: 800; }
@@ -149,7 +151,7 @@ const BOOL_KEYS = ['verifiedOnly', 'priceDropped', 'featured'] as const;
       .split.show-map .mapbox { display: block; }
       .searchbox { width: 100%; order: -1; }
       .toggle { display: inline-flex; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 950;
-        background: var(--text); color: var(--navy-900); border: 0; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+        background: var(--text); color: var(--ink-900); border: 0; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
     }
   `,
 })
@@ -162,6 +164,12 @@ export class SearchPage {
 
   protected listingTypes: ListingType[] = ['Sale', 'Rent'];
   protected types = PROPERTY_TYPES;
+  /** Bedrooms only matter for apartments, houses and villas. */
+  protected showBeds = computed(() => { const t = this.query().propertyType; return !t || hasRooms(t); });
+  setType(v: string) {
+    const t = (v || null) as PropertyType | null;
+    this.set({ propertyType: t, minBedrooms: t && !hasRooms(t) ? null : this.query().minBedrooms ?? null });
+  }
   protected cities = CITIES;
   protected sorts = ['recommended', 'newest', 'price_asc', 'price_desc', 'ppm_asc', 'area_desc'];
 

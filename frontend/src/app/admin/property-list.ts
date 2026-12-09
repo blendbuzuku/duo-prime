@@ -65,15 +65,15 @@ import { Icon } from '../shared/icon';
     th { text-align: left; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); padding: 14px 12px; border-bottom: 1px solid var(--line); }
     td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
     tr:last-child td { border-bottom: 0; }
-    .thumb { width: 64px; height: 48px; border-radius: 8px; overflow: hidden; background: var(--navy-800); }
+    .thumb { width: 64px; height: 48px; border-radius: 8px; overflow: hidden; background: var(--ink-800); }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .title { font-weight: 700; } .title:hover { color: var(--action); }
+    .title { font-weight: 700; } .title:hover { color: var(--gold); }
     .small { font-size: 12.5px; } .nowrap { white-space: nowrap; }
-    .ok { color: var(--good); } .feat { color: var(--action); }
+    .ok { color: var(--good); } .feat { color: var(--gold); }
     .status { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.08); }
     .status[data-s=Active] { background: rgba(52,211,153,.16); color: #6ee7b7; }
     .status[data-s=Draft] { background: rgba(148,163,184,.16); color: #cbd5e1; }
-    .status[data-s=Reserved] { background: rgba(255,178,30,.16); color: var(--action); }
+    .status[data-s=Reserved] { background: rgba(194,84,48,.16); color: var(--gold); }
     .status[data-s=Sold], .status[data-s=Rented] { background: rgba(96,165,250,.16); color: #93c5fd; }
     .actions { display: flex; gap: 6px; }
     .empty { text-align: center; padding: 40px; }

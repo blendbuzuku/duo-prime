@@ -45,13 +45,13 @@ import { Icon } from '../shared/icon';
     .top { margin-bottom: 18px; } h1 { font-size: 28px; }
     .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px; }
     .seg button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; color: var(--text-2); cursor: pointer; }
-    .seg button.on { background: var(--text); color: var(--navy-900); }
+    .seg button.on { background: var(--text); color: var(--ink-900); }
     .list { display: flex; flex-direction: column; gap: 12px; }
     .item { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
     .item.done { opacity: .6; }
     .who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .who b { font-size: 17px; margin-right: 6px; }
     .when, .prop { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; }
-    .prop:hover { color: var(--action); }
+    .prop:hover { color: var(--gold); }
     .msg { background: rgba(255,255,255,.04); border-radius: 12px; padding: 12px 14px; white-space: pre-line; }
     .small { font-size: 12.5px; } .more { margin-top: 14px; }
   `,

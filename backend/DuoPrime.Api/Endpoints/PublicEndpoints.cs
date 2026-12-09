@@ -31,6 +31,7 @@ public static class PublicEndpoints
         api.MapGet("/properties/{slug}", GetBySlugAsync);
         api.MapGet("/meta/cities", CitiesAsync);
         api.MapGet("/meta/stats", StatsAsync);
+        api.MapGet("/meta/types", TypesAsync);
         api.MapGet("/meta/contact", (IOptions<CompanyOptions> o) =>
             new ContactInfoDto(o.Value.Name, o.Value.Phone, o.Value.WhatsApp, o.Value.Email, o.Value.Address));
         api.MapPost("/inquiries", CreateInquiryAsync).RequireRateLimiting("inquiries");
@@ -114,9 +115,14 @@ public static class PublicEndpoints
         var q = db.Properties.AsNoTracking().Where(p => p.Status == ListingStatus.Active && p.AreaM2 > 0);
         if (listingType is { } lt) q = q.Where(p => p.ListingType == lt);
         var rows = await q.GroupBy(p => p.City)
-            .Select(g => new { City = g.Key, Count = g.Count(), Avg = g.Average(p => p.Price / p.AreaM2) })
+            .Select(g => new
+            {
+                City = g.Key, Count = g.Count(), Avg = g.Average(p => p.Price / p.AreaM2),
+                // €/m² shown per city is for apartments when there are any, so land doesn't pull it down.
+                AptAvg = g.Where(p => p.PropertyType == PropertyType.Apartment).Average(p => (decimal?)(p.Price / p.AreaM2)),
+            })
             .OrderByDescending(x => x.Count).ToListAsync(ct);
-        return rows.Select(r => new CityStatDto(r.City, r.Count, Math.Round(r.Avg, 0))).ToList();
+        return rows.Select(r => new CityStatDto(r.City, r.Count, Math.Round(r.AptAvg ?? r.Avg, 0))).ToList();
     }
 
     private static async Task<SiteStatsDto> StatsAsync(AppDbContext db, CancellationToken ct)
@@ -127,11 +133,21 @@ public static class PublicEndpoints
         var verified = await active.CountAsync(p => p.IsVerified, ct);
         var weekAgo = DateTime.UtcNow.AddDays(-7);
         var newThisWeek = await active.CountAsync(p => p.CreatedAt >= weekAgo, ct);
-        var top = await active.Where(p => p.ListingType == ListingType.Sale && p.AreaM2 > 0)
+        // Average €/m² is for apartments only: land and garages would distort it.
+        var top = await active.Where(p => p.ListingType == ListingType.Sale && p.PropertyType == PropertyType.Apartment && p.AreaM2 > 0)
             .GroupBy(p => p.City)
             .Select(g => new { City = g.Key, Count = g.Count(), Avg = g.Average(p => p.Price / p.AreaM2) })
             .OrderByDescending(x => x.Count).FirstOrDefaultAsync(ct);
         return new SiteStatsDto(count, (int)Math.Round(verified * 100.0 / count), top is null ? null : Math.Round(top.Avg, 0), top?.City, newThisWeek);
+    }
+
+    private static async Task<List<TypeCountDto>> TypesAsync(AppDbContext db, ListingType? listingType, CancellationToken ct)
+    {
+        var q = db.Properties.AsNoTracking().Where(p => p.Status == ListingStatus.Active);
+        if (listingType is { } lt) q = q.Where(p => p.ListingType == lt);
+        var rows = await q.GroupBy(p => p.PropertyType)
+            .Select(g => new { Type = g.Key, Count = g.Count(), From = g.Min(p => p.Price) }).ToListAsync(ct);
+        return rows.Select(r => new TypeCountDto(r.Type, r.Count, r.From)).ToList();
     }
 
     private static async Task<Results<Created, ValidationProblem, NotFound>> CreateInquiryAsync(

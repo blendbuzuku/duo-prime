@@ -17,7 +17,7 @@ public static class Mapping
             p.Price, p.PreviousPrice, p.AreaM2, p.PricePerM2(),
             p.Bedrooms, p.Bathrooms, p.Floor, p.City, p.Neighborhood, p.Latitude, p.Longitude,
             p.IsVerified, p.OwnershipChecked, p.IsFeatured,
-            images.FirstOrDefault()?.Url, images.Count, !string.IsNullOrEmpty(p.VideoUrl),
+            images.FirstOrDefault()?.Url, images.Count, !string.IsNullOrEmpty(p.VideoUrl) || !string.IsNullOrEmpty(p.VideoFileUrl),
             p.CreatedAt, avg, pct);
     }
 
@@ -30,7 +30,7 @@ public static class Mapping
             p.Bedrooms, p.Bathrooms, p.Floor, p.TotalFloors, p.YearBuilt, p.HasElevator, p.HasParking, p.IsFurnished,
             p.City, p.Neighborhood, p.Address, p.Latitude, p.Longitude,
             p.IsVerified, p.OwnershipChecked, p.IsFeatured, p.VerifiedAt,
-            p.Features, p.VideoUrl, p.VirtualTourUrl,
+            p.Features, p.VideoUrl, p.VideoFileUrl, p.VirtualTourUrl,
             p.Images.OrderBy(i => i.SortOrder).Select(i => new ImageDto(i.Id, i.Url, i.SortOrder)).ToList(),
             p.CreatedAt, p.UpdatedAt, avg, pct, count);
     }

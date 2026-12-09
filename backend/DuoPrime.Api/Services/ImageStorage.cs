@@ -5,6 +5,8 @@ public class ImageStorageOptions
     /// <summary>Folder where uploaded photos are saved. Relative paths are relative to the app folder.</summary>
     public string UploadsPath { get; set; } = "uploads";
     public long MaxFileBytes { get; set; } = 10 * 1024 * 1024;
+    /// <summary>Largest video allowed. Default 500 MB.</summary>
+    public long MaxVideoBytes { get; set; } = 500L * 1024 * 1024;
 }
 
 public class ImageStorage(IWebHostEnvironment env, Microsoft.Extensions.Options.IOptions<ImageStorageOptions> options)
@@ -26,6 +28,7 @@ public class ImageStorage(IWebHostEnvironment env, Microsoft.Extensions.Options.
     }
 
     public long MaxFileBytes => options.Value.MaxFileBytes;
+    public long MaxVideoBytes => options.Value.MaxVideoBytes;
 
     /// <summary>Checks the file really is a JPG, PNG or WebP image, then saves it with a random name.</summary>
     public async Task<(string Url, string FileName)> SaveAsync(IFormFile file, int propertyId, CancellationToken ct)
@@ -55,6 +58,39 @@ public class ImageStorage(IWebHostEnvironment env, Microsoft.Extensions.Options.
             await src.CopyToAsync(target, ct);
 
         return ($"/uploads/{propertyId}/{name}", name);
+    }
+
+    /// <summary>Checks the file really is an MP4, MOV or WebM video, then saves it with a random name.</summary>
+    public async Task<string> SaveVideoAsync(IFormFile file, int propertyId, CancellationToken ct)
+    {
+        if (file.Length == 0 || file.Length > MaxVideoBytes)
+            throw new InvalidDataException($"Videoja duhet të jetë më e vogël se {MaxVideoBytes / 1024 / 1024} MB.");
+
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (ext == ".m4v") ext = ".mp4";
+        if (ext is not (".mp4" or ".mov" or ".webm"))
+            throw new InvalidDataException("Lejohen vetëm video MP4, MOV dhe WebM.");
+
+        await using (var head = file.OpenReadStream())
+        {
+            var buf = new byte[12];
+            var read = await head.ReadAsync(buf, ct);
+            // MP4 and MOV have "ftyp" at byte 4 (some MOV files start with "moov", "wide" or "mdat"); WebM starts with the EBML header.
+            var box = read >= 8 ? System.Text.Encoding.ASCII.GetString(buf, 4, 4) : "";
+            var ok = ext == ".webm"
+                ? read >= 4 && buf[0] == 0x1A && buf[1] == 0x45 && buf[2] == 0xDF && buf[3] == 0xA3
+                : box is "ftyp" or "moov" or "wide" or "mdat" or "free";
+            if (!ok) throw new InvalidDataException("Ky skedar nuk është video e vlefshme.");
+        }
+
+        var folder = Path.Combine(RootPath, propertyId.ToString());
+        Directory.CreateDirectory(folder);
+        // Browsers play .mov files from iPhones fine when served as MP4, so keep one extension for both.
+        var name = $"video-{Guid.NewGuid():N}{(ext == ".webm" ? ".webm" : ".mp4")}";
+        await using (var target = File.Create(Path.Combine(folder, name)))
+        await using (var src = file.OpenReadStream())
+            await src.CopyToAsync(target, ct);
+        return $"/uploads/{propertyId}/{name}";
     }
 
     public void Delete(string url)

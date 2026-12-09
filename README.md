@@ -10,9 +10,10 @@ Real estate website for Kosovo. Visitors browse, save and enquire about properti
 ## Features
 
 **Public site (Albanian / English)**
-- Home page with one simple search box, quick searches, live stats, featured and newest homes, cities
+- Home page with one simple search box, browse by type (apartments, houses, villas, land, offices, shops), quick searches, live stats, featured listings, cities
+- Every property type is handled: land shows its size in ari (1 ar = 100 m²) and price per ar, with no rooms
 - Search with filters, sorting, and list and map side by side (price pins, "search this area", already-viewed pins)
-- Property page: photo gallery, verified and ownership badges, **fair price check** (price per m² compared with similar listings in the same neighbourhood), monthly mortgage calculator, features, location map
+- Property page: photo gallery, uploaded video player, verified and ownership badges, **fair price check** (price per m² compared with similar listings in the same neighbourhood), monthly mortgage calculator, features, location map
 - Contact on every listing: WhatsApp (pre-filled message), call, **book a viewing** (pick a day and time) or ask a question
 - Saved homes kept in the visitor's browser, no account needed
 - Spam protection: hidden honeypot field and rate limits
@@ -21,6 +22,7 @@ Real estate website for Kosovo. Visitors browse, save and enquire about properti
 - Dashboard with counts and newest enquiries
 - Add and edit listings: Albanian and optional English text, price, size, location picked on a map, features, video and 3D tour links
 - Photo upload by drag and drop, reorder, choose the cover photo, delete
+- Video upload (one per listing): MP4, MOV from iPhones or WebM, up to 500 MB. A YouTube link also works
 - Statuses: Draft (hidden), Active, Reserved, Sold, Rented. Lowering a price shows "Price dropped" automatically
 - Enquiries inbox: call or WhatsApp the person, mark as done
 - Change password
@@ -73,7 +75,8 @@ Settings live in `backend/DuoPrime.Api/appsettings.json`. For production, set se
 | `Jwt:Key` | `Jwt__Key` | Random secret of at least 32 characters, used to sign admin logins |
 | `Admin:Email`, `Admin:Password` | `Admin__Email`, `Admin__Password` | Creates the first admin account if none exists. Remove the password after the first start |
 | `Company:Phone`, `Company:WhatsApp`, `Company:Email`, `Company:Address` | `Company__WhatsApp` etc. | Shown on the site. WhatsApp number in international format without `+`, e.g. `38344123456` |
-| `Storage:UploadsPath` | `Storage__UploadsPath` | Folder for uploaded photos. Back it up together with the database |
+| `Storage:UploadsPath` | `Storage__UploadsPath` | Folder for uploaded photos and videos. Back it up together with the database |
+| `Storage:MaxVideoBytes` | `Storage__MaxVideoBytes` | Largest video upload in bytes. Default 524288000 (500 MB). The server allows at most about 520 MB per request |
 | `Seed:SampleData` | `Seed__SampleData` | `true` adds demo listings to an empty database. Keep `false` in production |
 | `Cors:Origins` | `Cors__Origins__0` | Only needed if the website and the API run on different domains |
 
@@ -90,6 +93,8 @@ dotnet publish -c Release -o publish
 ```
 
 Run `publish\DuoPrime.Api.exe` (or `dotnet DuoPrime.Api.dll`) behind IIS, Nginx or a cloud app service, with the environment variables above. Database migrations run automatically on start.
+
+Videos can be up to 500 MB, so raise the upload limit in front of the API: in Nginx set `client_max_body_size 520m;`, and in IIS set `maxAllowedContentLength` to `545259520` in `web.config`. Otherwise video uploads fail with "too large".
 
 The map uses free CARTO / OpenStreetMap tiles, which are fine for a small site. For heavy traffic, use a paid tile provider and change the tile URL in `frontend/src/app/shared/listing-map.ts` and `frontend/src/app/admin/location-picker.ts`.
 

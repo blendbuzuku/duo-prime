@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -8,7 +8,7 @@ import { ApiService } from '../core/api.service';
 import { I18n, TPipe } from '../core/i18n';
 import { EurPipe, LOAN_DEFAULTS, NumPipe, dayMonth, formatEur, monthlyPayment } from '../core/format';
 import { FavoritesService } from '../core/favorites.service';
-import { PropertyDetail } from '../core/models';
+import { PropertyDetail, hasRooms, toAres } from '../core/models';
 import { Icon } from '../shared/icon';
 import { ListingMap } from '../shared/listing-map';
 import { InquiryForm } from '../shared/inquiry-form';
@@ -36,7 +36,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
           </div>
 
           <!-- Gallery -->
-          <div class="gallery" [class.single]="p.images.length < 3">
+          <div class="gallery" [class]="'gallery n' + Math.min(Math.max(p.images.length, 1), 5)">
             @for (img of p.images.slice(0, 5); track img.id; let i = $index) {
               <button type="button" class="gimg" [class.main]="i === 0" (click)="open(i)" [attr.aria-label]="('p.photos' | t) + ' ' + (i + 1)">
                 <img [src]="img.url" [alt]="title() + ' ' + (i + 1)" [attr.loading]="i === 0 ? 'eager' : 'lazy'" />
@@ -44,7 +44,8 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
             } @empty { <div class="gimg main noimg"><app-icon name="camera" [size]="40" /></div> }
             <div class="gbtns">
               @if (p.images.length) { <button class="btn btn-sm glass" type="button" (click)="open(0)"><app-icon name="camera" [size]="15" />{{ p.images.length }} {{ 'p.photos' | t }}</button> }
-              @if (p.videoUrl) { <a class="btn btn-sm glass" [href]="p.videoUrl" target="_blank" rel="noopener"><app-icon name="video" [size]="15" />{{ 'p.video' | t }}</a> }
+              @if (p.videoFileUrl) { <button class="btn btn-sm glass" type="button" (click)="playVideo()"><app-icon name="video" [size]="15" />{{ 'p.video' | t }}</button> }
+              @else if (p.videoUrl) { <a class="btn btn-sm glass" [href]="p.videoUrl" target="_blank" rel="noopener"><app-icon name="video" [size]="15" />{{ 'p.video' | t }}</a> }
               @if (p.virtualTourUrl) { <a class="btn btn-sm glass" [href]="p.virtualTourUrl" target="_blank" rel="noopener"><app-icon name="cube" [size]="15" />{{ 'p.tour' | t }}</a> }
             </div>
           </div>
@@ -61,12 +62,26 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
               <p class="addr"><app-icon name="pin" [size]="16" /> {{ addressLine() }}</p>
 
               <div class="facts">
-                <div><b>{{ p.bedrooms }}</b><span>{{ 'p.beds' | t }}</span></div>
-                <div><b>{{ p.bathrooms }}</b><span>{{ 'p.baths' | t }}</span></div>
-                <div><b>{{ p.areaM2 | num }} m²</b><span>{{ 'p.area' | t }}</span></div>
-                @if (p.floor != null) { <div><b>{{ p.floor }}@if (p.totalFloors) { / {{ p.totalFloors }} }</b><span>{{ 'p.floor' | t }}@if (p.hasElevator) { · {{ 'p.elevator' | t }} }</span></div> }
-                @if (p.yearBuilt) { <div><b>{{ p.yearBuilt }}</b><span>{{ 'p.built' | t }}</span></div> }
+                <div><b>{{ 'type.' + p.propertyType | t }}</b><span>{{ (p.listingType === 'Sale' ? 'nav.buy' : 'nav.rent') | t }}</span></div>
+                @if (p.propertyType === 'Land') {
+                  <div><b>{{ p.areaM2 | num }} m²</b><span>{{ 'p.plot' | t }}</span></div>
+                  <div><b>{{ ares(p.areaM2) | num }}</b><span>{{ 'p.ares' | t }}</span></div>
+                  <div><b>{{ p.pricePerM2 * 100 | eur }}</b><span>{{ 'p.ppa' | t }}</span></div>
+                } @else {
+                  @if (rooms(p)) { <div><b>{{ p.bedrooms }}</b><span>{{ 'p.beds' | t }}</span></div> }
+                  @if (p.bathrooms) { <div><b>{{ p.bathrooms }}</b><span>{{ 'p.baths' | t }}</span></div> }
+                  <div><b>{{ p.areaM2 | num }} m²</b><span>{{ (rooms(p) ? 'p.area' : 'p.space') | t }}</span></div>
+                  @if (p.floor != null) { <div><b>{{ p.floor }}@if (p.totalFloors) { / {{ p.totalFloors }} }</b><span>{{ 'p.floor' | t }}@if (p.hasElevator) { · {{ 'p.elevator' | t }} }</span></div> }
+                  @if (p.yearBuilt) { <div><b>{{ p.yearBuilt }}</b><span>{{ 'p.built' | t }}</span></div> }
+                }
               </div>
+
+              @if (p.videoFileUrl) {
+                <div class="card box vcard" id="video">
+                  <h3 class="panel-h">{{ 'p.video' | t }}</h3>
+                  <video #vid [src]="p.videoFileUrl" controls playsinline preload="metadata" [attr.poster]="p.images[0]?.url ?? null"></video>
+                </div>
+              }
 
               <!-- Fair price -->
               <div class="card panel box">
@@ -182,43 +197,50 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
     }
   `,
   styles: `
+    .panel h3, .panel-h, h3 { font-family: var(--serif); font-weight: 400; font-size: 23px; color: var(--ivory); letter-spacing: 0; }
     .crumbs { display: flex; gap: 10px; align-items: center; padding: 18px 0; font-size: 14px; }
     .crumbs a { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-2); }
-    .crumbs a:hover { color: var(--action); }
+    .crumbs a:hover { color: var(--gold); }
     .notfound { margin-top: 40px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
     .gallery { position: relative; display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 210px 210px; gap: 8px; border-radius: 22px; overflow: hidden; }
-    .gallery.single { grid-template-columns: 1fr; grid-template-rows: 440px; }
-    .gimg { border: 0; padding: 0; cursor: zoom-in; background: var(--navy-800); overflow: hidden; }
+    .gallery.n1 { grid-template-columns: 1fr; grid-template-rows: 440px; }
+    .gallery.n2, .gallery.n3 { grid-template-columns: 2fr 1fr; }
+    .gallery.n2 .gimg { grid-row: span 2; }
+    .gallery.n4 .gimg:nth-child(4) { grid-row: span 2; }
+    .gimg { border: 0; padding: 0; cursor: zoom-in; background: var(--ink-800); overflow: hidden; }
     .gimg img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
     .gimg:hover img { transform: scale(1.04); }
     .gimg.main { grid-row: span 2; }
     .noimg { display: grid; place-items: center; color: var(--text-3); }
     .gbtns { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .glass { background: rgba(5,15,36,.72); backdrop-filter: blur(8px); border-color: rgba(255,255,255,.18); }
+    .glass { background: rgba(7,19,15,.72); backdrop-filter: blur(8px); border-color: rgba(255,255,255,.18); }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 34px; margin-top: 28px; align-items: start; }
     .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
     h1 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 800; }
     .addr { display: flex; align-items: center; gap: 6px; color: var(--text-2); margin-top: 8px; }
-    .facts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 22px 0 6px; }
+    .vcard { padding: 0; overflow: hidden; margin-top: 18px; }
+    .vcard h3 { padding: 18px 22px; }
+    .vcard video { display: block; width: 100%; max-height: 520px; background: #000; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 22px 0 6px; }
     .facts div { padding: 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); display: flex; flex-direction: column; }
     .facts b { font-size: 18px; }
     .facts span { font-size: 12.5px; color: var(--text-3); }
     .box { margin-top: 18px; }
-    .box h3 { font-size: 18px; margin-bottom: 12px; }
+    .box h3 { font-size: 23px; margin-bottom: 12px; }
     .box h4 { margin: 18px 0 10px; font-size: 15px; }
     .fairline { color: var(--text-2); }
     .fairline b { color: var(--text); }
     .fairline b.fair-good { color: var(--good); } .fairline b.fair-ok { color: var(--warn); } .fairline b.fair-high { color: var(--bad); }
     .meter { position: relative; height: 10px; border-radius: 6px; margin: 40px 0 10px; background: linear-gradient(90deg, #22c55e, #facc15 50%, #ef4444); }
-    .meter i { position: absolute; top: -9px; width: 6px; height: 28px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 3px var(--navy-900); }
+    .meter i { position: absolute; top: -9px; width: 6px; height: 28px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 3px var(--ink-900); }
     .meter em { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 12px; font-weight: 800; white-space: nowrap;
-      background: #fff; color: var(--navy-900); padding: 2px 8px; border-radius: 6px; }
+      background: #fff; color: var(--ink-900); padding: 2px 8px; border-radius: 6px; }
     .scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); gap: 6px; }
     .note { font-size: 12.5px; margin-top: 10px; }
     .calc { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; align-items: end; }
     .calc input[type=range] { accent-color: var(--action); width: 100%; height: 46px; }
     .calcres { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; flex-wrap: wrap; gap: 8px; }
-    .big { margin-right: 6px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; color: var(--action); }
+    .big { margin-right: 6px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; color: var(--gold); }
     .small { font-size: 13px; }
     .desc { white-space: pre-line; color: var(--text-2); }
     .feat { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
@@ -228,19 +250,19 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
     .panel-h { padding: 20px 22px 0; }
     .minimap { height: 300px; margin-top: 14px; }
     .side { position: sticky; top: 90px; }
-    .contact { display: flex; flex-direction: column; gap: 12px; border-color: rgba(255,178,30,.3); box-shadow: var(--shadow); }
+    .contact { display: flex; flex-direction: column; gap: 12px; border-color: rgba(194,84,48,.3); box-shadow: var(--shadow); }
     .contact .price { font-size: 34px; }
     .contact .price small { font-size: 15px; color: var(--text-2); }
     .agent { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-    .av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--navy-600); color: var(--action); }
-    .agent app-icon[name=star] { color: var(--action); }
+    .av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ink-600); color: var(--gold); }
+    .agent app-icon[name=star] { color: var(--gold); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.05); margin-top: 6px; }
     .tabs button { border: 0; background: none; padding: 8px; border-radius: 999px; font-weight: 700; font-size: 13px; color: var(--text-2); cursor: pointer; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
-    .tabs button.on { background: var(--text); color: var(--navy-900); }
+    .tabs button.on { background: var(--text); color: var(--ink-900); }
     .favbtn { align-self: center; }
     .mbar { display: none; }
-    .lb { position: fixed; inset: 0; z-index: 2000; background: rgba(2,8,20,.94); display: grid; place-items: center; }
+    .lb { position: fixed; inset: 0; z-index: 2000; background: rgba(3,10,8,.94); display: grid; place-items: center; }
     .lb img { max-width: 92vw; max-height: 86vh; object-fit: contain; border-radius: 12px; }
     .lbclose { position: absolute; top: 18px; right: 18px; }
     .lbnav { position: absolute; top: 50%; transform: translateY(-50%); }
@@ -254,7 +276,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; p: Pr
       .gallery .gimg:nth-child(n+4) { display: none; }
       .gimg.main { grid-column: span 2; grid-row: auto; }
       .calc { grid-template-columns: 1fr; }
-      .mbar { display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; padding: 10px 14px 16px; background: rgba(7,22,49,.95); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
+      .mbar { display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; padding: 10px 14px 16px; background: rgba(11,28,23,.95); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
       .mbar .grow { flex: 1; }
       .mbar .icon-btn { flex: none; }
       :host { display: block; padding-bottom: 80px; }
@@ -277,6 +299,16 @@ export class PropertyPage {
     )),
   ), { initialValue: { status: 'loading' } as State });
 
+  protected Math = Math;
+  private vid = viewChild<ElementRef<HTMLVideoElement>>('vid');
+  playVideo() {
+    const v = this.vid()?.nativeElement;
+    if (!v) return;
+    v.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    v.play().catch(() => {});
+  }
+  protected ares = toAres;
+  protected rooms = (p: PropertyDetail) => hasRooms(p.propertyType);
   protected prop = computed(() => { const s = this.state(); return s.status === 'ok' ? s.p : null; });
   protected title = computed(() => { const p = this.prop(); return p ? this.i18n.pick(p.title, p.titleEn) : ''; });
   protected description = computed(() => { const p = this.prop(); return p ? this.i18n.pick(p.description, p.descriptionEn) : ''; });

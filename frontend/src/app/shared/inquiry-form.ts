@@ -52,8 +52,8 @@ import { weekdayShort } from '../core/format';
     .days button { border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); border-radius: 12px; padding: 6px 0; cursor: pointer; color: var(--text); display: flex; flex-direction: column; align-items: center; }
     .days small { font-size: 11px; color: var(--text-3); font-weight: 700; text-transform: uppercase; }
     .days b { font-size: 16px; }
-    .days button.on { border-color: var(--action); background: rgba(255,178,30,.14); }
-    .days button.on small { color: var(--action); }
+    .days button.on { border-color: var(--action); background: rgba(194,84,48,.14); }
+    .days button.on small { color: var(--gold); }
     .times { display: flex; gap: 6px; flex-wrap: wrap; }
     .times .chip { height: 32px; padding: 0 12px; }
     .times .chip.on { background: var(--action); color: var(--action-ink); border-color: var(--action); }

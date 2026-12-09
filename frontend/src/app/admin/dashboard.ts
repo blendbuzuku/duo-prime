@@ -38,7 +38,7 @@ import { Icon } from '../shared/icon';
     .kpi:hover { border-color: var(--text-3); }
     .kpi b { font-size: 34px; font-weight: 800; }
     .kpi span { color: var(--text-2); font-size: 13.5px; }
-    .kpi.hot { border-color: rgba(255,178,30,.5); } .kpi.hot b { color: var(--action); }
+    .kpi.hot { border-color: rgba(194,84,48,.5); } .kpi.hot b { color: var(--gold); }
     .head { margin-bottom: 10px; } h2 { font-size: 18px; }
     .inq { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
     .inq.done { opacity: .55; }
